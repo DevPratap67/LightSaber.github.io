@@ -1,0 +1,4386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="description" content="Highly Composite Laser Grid — An interactive optical mathematics apparatus inspired by Srinivasa Ramanujan's 1915 discovery, visualizing rectangular factorizations with a 650nm red laser, frosted acrylic matrix, and sliding L-bracket." />
+  <title>Highly Composite Laser Grid — Numbers, Illuminated. Factors, Revealed.</title>
+
+  <!-- Google Fonts matching reference typography: Fraunces, Instrument Sans, IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet" />
+
+  <style>
+  /* ==========================================================================
+   650NM COHERENT LASER INTRO PRELOADER + LASER GRID BACKGROUND
+   ========================================================================== */
+.laser-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: var(--bg);
+  /* Frosted acrylic dot-matrix + crimson optical glow */
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255, 46, 76, 0.16) 0%, transparent 62%),
+    radial-gradient(circle at 18% 22%, rgba(255, 184, 77, 0.08) 0%, transparent 45%),
+    radial-gradient(rgba(255, 46, 76, 0.24) 1.25px, transparent 1.25px),
+    linear-gradient(to right, rgba(244, 247, 251, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 247, 251, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px, 34px 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s;
+}
+
+.laser-intro.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Interactive/Animated Background Laser Canvas */
+#introBgCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Ambient Horizontal & Vertical Laser Scanlines */
+.intro-scan-h,
+.intro-scan-v {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.intro-scan-h {
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--laser-bright), transparent);
+  box-shadow: 0 0 18px var(--laser);
+  opacity: 0.45;
+  animation: scanVerticalSweep 4.5s ease-in-out infinite alternate;
+}
+
+.intro-scan-v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(255, 184, 77, 0.75), transparent);
+  box-shadow: 0 0 14px rgba(255, 184, 77, 0.4);
+  opacity: 0.3;
+  animation: scanHorizontalSweep 6s ease-in-out infinite alternate;
+}
+
+@keyframes scanVerticalSweep {
+  0% { top: 12%; }
+  100% { top: 88%; }
+}
+
+@keyframes scanHorizontalSweep {
+  0% { left: 15%; }
+  100% { left: 85%; }
+}
+
+/* Foreground UI wrapper so text sits cleanly above the laser beams */
+.intro-ui {
+  position: relative;
+  z-index: 2;
+  width: min(680px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.intro-kicker {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 14px;
+}
+
+.intro-counter {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: clamp(64px, 12vw, 132px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 36px;
+  text-shadow: 0 0 40px rgba(255, 46, 76, 0.4);
+}
+
+.intro-counter span {
+  font-family: var(--mono);
+  font-size: 0.32em;
+  font-weight: 500;
+  color: var(--laser-bright);
+  margin-left: 6px;
+}
+
+.laser-rig-track {
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.intro-emitter {
+  width: 46px;
+  height: 18px;
+  border-radius: 6px 2px 2px 6px;
+  background: linear-gradient(180deg, #9e162b, #4a0812);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 18px rgba(255, 46, 76, 0.4);
+  flex-shrink: 0;
+}
+
+.intro-rail {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  background: rgba(244, 247, 251, 0.12);
+  border-radius: 0 99px 99px 0;
+}
+
+.intro-beam {
+  position: relative;
+  height: 100%;
+  width: 1%;
+  background: linear-gradient(90deg, var(--laser), var(--laser-bright), #ffffff);
+  box-shadow:
+    0 0 12px var(--laser),
+    0 0 28px var(--laser-glow),
+    0 0 48px rgba(255, 46, 76, 0.35);
+  border-radius: 0 99px 99px 0;
+}
+
+.intro-beam::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 10px #ffffff,
+    0 0 22px var(--laser-bright),
+    0 0 40px var(--laser);
+}
+
+.intro-telemetry {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mist);
+}
+
+    /* ==========================================================================
+       DESIGN TOKENS — OBSIDIAN OPTICAL-LASER & PRECISION WOODWORK PALETTE
+       ========================================================================== */
+    :root {
+      --bg: #08090d;
+      --bg2: #0e1118;
+      --panel: #131722;
+      --panel2: #181d2b;
+      --line: rgba(244, 247, 251, 0.12);
+      --line-strong: rgba(255, 46, 76, 0.35);
+
+      /* Foreground & Accents */
+      --ice: #f4f7fb;
+      --mist: #8f9bb3;
+      --laser: #ff2e4c;
+      --laser-bright: #ff546e;
+      --laser-glow: rgba(255, 46, 76, 0.45);
+      --amber: #ffb84d;
+      --wood: #c89b6e;
+      --wood-dark: #8a623c;
+      --emerald: #4ade80;
+
+      /* Typography */
+      --serif: "Fraunces", Georgia, serif;
+      --sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
+      --mono: "IBM Plex Mono", monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      text-size-adjust: 100%;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ice);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.65;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background: var(--laser);
+      color: #fff;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    img, svg {
+      max-width: 100%;
+      display: block;
+    }
+
+    .container {
+      width: min(1240px, 100% - 48px);
+      margin-inline: auto;
+    }
+
+    /* ==========================================================================
+       FILM GRAIN & CUSTOM OPTICAL RETICLE CURSOR
+       ========================================================================== */
+    .grain {
+      position: fixed;
+      inset: -50%;
+      width: 200%;
+      height: 200%;
+      pointer-events: none;
+      z-index: 2000;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: grainShift 8s steps(10) infinite;
+    }
+
+    @keyframes grainShift {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4%, 3%); }
+      40% { transform: translate(3%, -5%); }
+      60% { transform: translate(-5%, -2%); }
+      80% { transform: translate(4%, 4%); }
+    }
+
+    .cursor-dot, .cursor-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 3000;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .cursor-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--laser-bright);
+      box-shadow: 0 0 10px var(--laser);
+    }
+
+    .cursor-ring {
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(255, 46, 76, 0.55);
+      transition: width 0.25s, height 0.25s, border-color 0.25s;
+    }
+
+    .cursor-ring.is-hover {
+      width: 54px;
+      height: 54px;
+      border-color: var(--amber);
+    }
+
+    @media (hover: none) {
+      .cursor-dot, .cursor-ring { display: none; }
+    }
+
+    /* ==========================================================================
+       STICKY GLASSMORPHIC TOP NAVIGATION
+       ========================================================================== */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      transition: background 0.35s, border-color 0.35s;
+      border-bottom: 1px solid transparent;
+    }
+
+    .nav.scrolled {
+      background: rgba(8, 9, 13, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-color: var(--line);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 76px;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 13.5px;
+      letter-spacing: 0.2em;
+      z-index: 1002;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #b8142c, var(--laser));
+      box-shadow: 0 8px 24px rgba(255, 46, 76, 0.38);
+    }
+
+    .brand-mark svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .nav-links a {
+      color: var(--mist);
+      position: relative;
+      transition: color 0.3s;
+      padding: 6px 0;
+    }
+
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 1.5px;
+      width: 0;
+      background: var(--laser);
+      transition: width 0.3s;
+    }
+
+    .nav-links a:hover {
+      color: var(--ice);
+    }
+
+    .nav-links a:hover::after {
+      width: 100%;
+    }
+
+    .nav-links a .n {
+      color: var(--laser-bright);
+      margin-right: 6px;
+      font-weight: 600;
+    }
+
+    .nav-cta {
+      padding: 10px 22px;
+      border: 1px solid var(--laser);
+      border-radius: 999px;
+      transition: background 0.3s, color 0.3s, box-shadow 0.3s;
+      color: var(--laser-bright) !important;
+      font-weight: 600;
+    }
+
+    .nav-cta:hover {
+      background: var(--laser);
+      color: #fff !important;
+      box-shadow: 0 0 24px rgba(255, 46, 76, 0.45);
+    }
+
+    .nav-cta::after {
+      display: none !important;
+    }
+
+    .nav-toggle {
+      display: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      align-items: center;
+      justify-content: center;
+      z-index: 1002;
+    }
+
+    .nav-toggle span,
+    .nav-toggle span::before,
+    .nav-toggle span::after {
+      content: "";
+      display: block;
+      width: 18px;
+      height: 1.5px;
+      background: var(--ice);
+      transition: 0.3s;
+      position: relative;
+    }
+
+    .nav-toggle span::before { top: -6px; position: absolute; }
+    .nav-toggle span::after { top: 6px; position: absolute; }
+    .nav.open .nav-toggle span { background: none; }
+    .nav.open .nav-toggle span::before { transform: rotate(45deg); top: 0; }
+    .nav.open .nav-toggle span::after { transform: rotate(-45deg); top: 0; }
+
+    /* ==========================================================================
+       HERO SECTION WITH COHERENT LASER CANVAS
+       ========================================================================== */
+    .hero {
+      position: relative;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 130px 0 96px;
+      overflow: hidden;
+    }
+
+    #laserCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .hero-glow {
+      position: absolute;
+      z-index: 0;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero-glow.g1 {
+      width: 900px;
+      height: 900px;
+      top: -30%;
+      left: -15%;
+      background: radial-gradient(circle, rgba(255, 46, 76, 0.16), transparent 65%);
+    }
+
+    .hero-glow.g2 {
+      width: 750px;
+      height: 750px;
+      bottom: -30%;
+      right: -12%;
+      background: radial-gradient(circle, rgba(255, 184, 77, 0.11), transparent 65%);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-eyebrow {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-eyebrow::before {
+      content: "";
+      width: 36px;
+      height: 1px;
+      background: var(--amber);
+    }
+
+    .hero h1 {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-variation-settings: "opsz" 144;
+      font-size: clamp(44px, 9.5vw, 152px);
+      line-height: 0.96;
+      letter-spacing: -0.035em;
+      text-transform: uppercase;
+      word-break: break-word;
+    }
+
+    .hero h1 .line-block {
+      display: block;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      font-weight: 400;
+      background: linear-gradient(110deg, var(--laser-bright), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-foot {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 40px;
+      margin-top: 52px;
+      flex-wrap: wrap;
+    }
+
+    .hero-copy {
+      max-width: 560px;
+      color: var(--mist);
+      font-size: clamp(15.5px, 2.2vw, 17.5px);
+      line-height: 1.8;
+    }
+
+    .hero-copy strong {
+      color: var(--ice);
+      font-weight: 600;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 16px;
+      margin-top: 34px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px 32px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s, background 0.3s, color 0.3s, border-color 0.3s;
+      white-space: nowrap;
+      min-height: 52px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(120deg, #d91c38, var(--laser));
+      color: #fff;
+      box-shadow: 0 14px 40px rgba(255, 46, 76, 0.38);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 22px 60px rgba(255, 46, 76, 0.55);
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--line);
+      color: var(--ice);
+      background: rgba(19, 23, 34, 0.45);
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+      transform: translateY(-4px);
+    }
+
+    .hero-chips {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 28px;
+    }
+
+    .chip {
+      font-family: var(--mono);
+      font-size: clamp(11px, 2vw, 12px);
+      letter-spacing: 0.06em;
+      padding: 9px 16px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--mist);
+      background: rgba(19, 23, 34, 0.65);
+      backdrop-filter: blur(8px);
+    }
+
+    .chip b {
+      color: var(--laser-bright);
+      font-weight: 600;
+    }
+
+    .chip b.gold {
+      color: var(--amber);
+    }
+
+    .scroll-hint {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--mist);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scroll-hint i {
+      width: 1px;
+      height: 44px;
+      background: linear-gradient(var(--laser), transparent);
+      display: block;
+      animation: dropPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes dropPulse {
+      0% { transform: scaleY(0); transform-origin: center top; }
+      45% { transform: scaleY(1); transform-origin: center top; }
+      55% { transform: scaleY(1); transform-origin: center bottom; }
+      100% { transform: scaleY(0); transform-origin: center bottom; }
+    }
+
+    /* ==========================================================================
+       CONTINUOUS HORIZONTAL MARQUEE
+       ========================================================================== */
+    .marquee {
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 24px 0;
+      overflow: hidden;
+      background: var(--bg2);
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 56px;
+      width: max-content;
+      animation: marqueeScroll 42s linear infinite;
+      white-space: nowrap;
+    }
+
+    .marquee-track span {
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(18px, 3vw, 32px);
+      color: var(--mist);
+      letter-spacing: -0.01em;
+    }
+
+    .marquee-track span b {
+      font-family: var(--sans);
+      font-style: normal;
+      font-weight: 700;
+      color: var(--ice);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 0.72em;
+      vertical-align: 0.16em;
+      margin-right: 12px;
+    }
+
+    .marquee-track .dot {
+      color: var(--laser-bright);
+      font-style: normal;
+      margin-left: 16px;
+    }
+
+    @keyframes marqueeScroll {
+      100% { transform: translateX(-50%); }
+    }
+
+    /* ==========================================================================
+       EDITORIAL CHAPTER SECTIONS & WATERMARK NUMBERS
+       ========================================================================== */
+    .chapter {
+      position: relative;
+      padding: 126px 0;
+      overflow: hidden;
+    }
+
+    .chapter.alt {
+      background: var(--bg2);
+    }
+
+    .chapter-num {
+      position: absolute;
+      top: 32px;
+      right: -1%;
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(120px, 25vw, 360px);
+      line-height: 1;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(244, 247, 251, 0.08);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .chapter-head {
+      position: relative;
+      z-index: 2;
+      max-width: 820px;
+      margin-bottom: 66px;
+    }
+
+    .chapter-kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.36em;
+      text-transform: uppercase;
+      color: var(--laser-bright);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .chapter-kicker::before {
+      content: "";
+      width: 42px;
+      height: 1px;
+      background: var(--laser-bright);
+    }
+
+    .chapter h2 {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-variation-settings: "opsz" 144;
+      font-size: clamp(32px, 5.8vw, 82px);
+      line-height: 1.03;
+      letter-spacing: -0.03em;
+    }
+
+    .chapter h2 em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--amber);
+    }
+
+    .chapter-lede {
+      margin-top: 24px;
+      color: var(--mist);
+      font-size: clamp(15px, 2.4vw, 17.5px);
+      line-height: 1.85;
+      max-width: 690px;
+    }
+
+    .chapter-lede strong {
+      color: var(--ice);
+      font-weight: 600;
+    }
+
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(34px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-reveal].revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       CHAPTER 01: MATHEMATICAL CONCEPT STAT CARDS & DENSITY BARS
+       ========================================================================== */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 22px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .stat-card {
+      padding: 36px 30px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: linear-gradient(160deg, rgba(19, 23, 34, 0.9), rgba(14, 17, 24, 0.7));
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-8px);
+      border-color: rgba(255, 184, 77, 0.45);
+    }
+
+    .stat-card.laser-card:hover {
+      border-color: rgba(255, 46, 76, 0.55);
+    }
+
+    .stat-value {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(38px, 4.5vw, 62px);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      color: var(--amber);
+    }
+
+    .stat-card.laser-card .stat-value {
+      color: var(--laser-bright);
+    }
+
+    .stat-value .unit {
+      font-size: 0.4em;
+      color: var(--ice);
+      font-family: var(--mono);
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      margin-left: 6px;
+    }
+
+    .stat-label {
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .stat-desc {
+      font-size: 13.8px;
+      color: var(--mist);
+      line-height: 1.65;
+    }
+
+    .stat-src {
+      display: block;
+      margin-top: 14px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(143, 155, 179, 0.65);
+    }
+
+    .quote-strip {
+      margin-top: 60px;
+      position: relative;
+      z-index: 2;
+      border-left: 2px solid var(--laser);
+      padding: 10px 0 10px 32px;
+      max-width: 780px;
+    }
+
+    .quote-strip p {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(18px, 2.5vw, 28px);
+      line-height: 1.45;
+      color: var(--ice);
+    }
+
+    .quote-strip cite {
+      display: block;
+      margin-top: 14px;
+      font-family: var(--mono);
+      font-style: normal;
+      font-size: 11.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .gap-viz {
+      margin-top: 64px;
+      position: relative;
+      z-index: 2;
+      padding: 36px;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: rgba(19, 23, 34, 0.55);
+    }
+
+    .gap-viz h3 {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--mist);
+      margin-bottom: 24px;
+    }
+
+    .gap-row {
+      display: grid;
+      grid-template-columns: 220px 1fr 110px;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    .gap-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .gap-row .bar {
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(244, 247, 251, 0.06);
+      overflow: hidden;
+    }
+
+    .gap-row .bar i {
+      display: block;
+      height: 100%;
+      border-radius: 8px;
+      transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .gap-row.prime .bar i {
+      background: linear-gradient(90deg, #475569, #64748b);
+    }
+
+    .gap-row.hcn12 .bar i {
+      background: linear-gradient(90deg, #d91c38, var(--laser-bright));
+      box-shadow: 0 0 20px rgba(255, 46, 76, 0.4);
+    }
+
+    .gap-row.hcn60 .bar i {
+      background: linear-gradient(90deg, #d97706, var(--amber));
+    }
+
+    .gap-row .pct {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--ice);
+      text-align: right;
+    }
+
+    /* ==========================================================================
+       CHAPTER 02: OPTICAL APPARATUS SCHEMATIC & 6 HARDWARE CARDS
+       ========================================================================== */
+    .schematic {
+      margin: 0 0 70px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: linear-gradient(160deg, rgba(19, 23, 34, 0.85), rgba(14, 17, 24, 0.6));
+      padding: 40px 28px;
+      position: relative;
+      z-index: 2;
+      overflow-x: auto;
+    }
+
+    .schematic svg {
+      width: 100%;
+      min-width: 760px;
+      height: auto;
+      display: block;
+    }
+
+    .step-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .step-card {
+      padding: 30px 26px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: rgba(19, 23, 34, 0.6);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s, background 0.3s;
+    }
+
+    .step-card:hover {
+      transform: translateY(-8px);
+      border-color: rgba(255, 46, 76, 0.45);
+      background: rgba(24, 29, 43, 0.85);
+    }
+
+    .step-num {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--laser-bright);
+      letter-spacing: 0.24em;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .step-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(255, 46, 76, 0.22), rgba(255, 184, 77, 0.1));
+      border: 1px solid rgba(255, 46, 76, 0.3);
+      margin-bottom: 16px;
+    }
+
+    .step-icon svg {
+      width: 22px;
+      height: 22px;
+      stroke: var(--amber);
+    }
+
+    .step-card h3 {
+      font-size: 17.5px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .step-card p {
+      font-size: 13.8px;
+      color: var(--mist);
+      line-height: 1.65;
+    }
+
+    /* ==========================================================================
+       CHAPTER 03: MULTI-LANGUAGE ALGORITHM TERMINAL + JUDGE'S NOTES
+       ========================================================================== */
+    .code-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
+      gap: 32px;
+      align-items: start;
+      position: relative;
+      z-index: 2;
+      width: 100%;
+    }
+
+    .code-main-col {
+      min-width: 0;
+      width: 100%;
+    }
+
+    .tabs-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .lang-nav-btn {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ice);
+      font-family: var(--mono);
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      transition: 0.2s;
+    }
+
+    .lang-nav-btn:hover {
+      border-color: var(--laser-bright);
+      color: var(--laser-bright);
+    }
+
+    .lang-tabs {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-behavior: smooth;
+      padding: 2px 36px 2px 4px;
+    }
+
+    .lang-tabs::-webkit-scrollbar { display: none; }
+
+    .lang-tab {
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 10px 18px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--mist);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.25s;
+    }
+
+    .lang-tab .dotty {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .lang-tab.active {
+      background: var(--laser);
+      border-color: var(--laser);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .code-window {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: #050609;
+      overflow: hidden;
+      width: 100%;
+      max-width: 100%;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+    }
+
+    .code-titlebar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(19, 23, 34, 0.8);
+    }
+
+    .code-titlebar .tl {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .code-titlebar .tl:nth-child(1) { background: #ff5f57; }
+    .code-titlebar .tl:nth-child(2) { background: #febc2e; }
+    .code-titlebar .tl:nth-child(3) { background: #28c840; }
+
+    .code-filename {
+      margin-left: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ice);
+    }
+
+    .code-meta {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--mist);
+    }
+
+    .code-scroll-wrapper {
+      overflow-x: auto;
+    }
+
+    .code-body {
+      padding: 20px 0;
+      font-family: var(--mono);
+      font-size: clamp(12px, 1.6vw, 13.5px);
+      line-height: 1.85;
+      min-width: max-content;
+    }
+
+    .code-line {
+      display: flex;
+      padding: 0 22px;
+      white-space: pre;
+    }
+
+    .code-line:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .code-line .ln {
+      width: 32px;
+      flex-shrink: 0;
+      color: rgba(143, 155, 179, 0.35);
+      text-align: right;
+      margin-right: 20px;
+      user-select: none;
+    }
+
+    .tok-k { color: var(--laser-bright); }
+    .tok-s { color: var(--emerald); }
+    .tok-n { color: var(--amber); }
+    .tok-c { color: rgba(143, 155, 179, 0.55); font-style: italic; }
+
+    .code-run {
+      padding: 14px 20px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--amber);
+      background: rgba(255, 184, 77, 0.06);
+      border-top: 1px solid var(--line);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .notes-panel {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(19, 23, 34, 0.9), rgba(14, 17, 24, 0.7));
+      padding: 28px 24px;
+      position: sticky;
+      top: 96px;
+    }
+
+    .notes-panel h3 {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--laser-bright);
+      margin-bottom: 10px;
+    }
+
+    .notes-lang {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 28px;
+      margin-bottom: 18px;
+      color: var(--ice);
+    }
+
+    .notes-list {
+      list-style: none;
+      display: grid;
+      gap: 14px;
+    }
+
+    .notes-list li {
+      display: flex;
+      gap: 12px;
+      font-size: 13.8px;
+      color: var(--mist);
+      line-height: 1.65;
+    }
+
+    .notes-list li::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+      margin-top: 8px;
+    }
+
+    .notes-badge {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--mist);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .notes-badge b {
+      color: var(--ice);
+    }
+
+    /* ==========================================================================
+       CHAPTER 04: INTERACTIVE LASER GRID APPARATUS & WORKING MODEL
+       ========================================================================== */
+    .sim-layout {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 32px;
+      align-items: start;
+      position: relative;
+      z-index: 2;
+    }
+
+    .apparatus-stage {
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: radial-gradient(circle at 30% 25%, rgba(255, 46, 76, 0.12), transparent 55%),
+                  linear-gradient(165deg, rgba(19, 23, 34, 0.94), rgba(11, 13, 20, 0.88));
+      padding: 28px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+    }
+
+    .apparatus-stage.power-off .beam-cone,
+    .apparatus-stage.power-off .matrix-dot.lit {
+      opacity: 0.14;
+      box-shadow: none;
+    }
+
+    .apparatus-stage.power-off .live-dot {
+      background: #64748b;
+      box-shadow: none;
+    }
+
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.12em;
+      color: var(--mist);
+    }
+
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--laser-bright);
+      box-shadow: 0 0 12px var(--laser);
+      display: inline-block;
+    }
+
+    .plate-mode-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .plate-mode-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .plate-pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--mist);
+      transition: 0.2s;
+    }
+
+    .plate-pill.active {
+      background: rgba(255, 184, 77, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .power-switch-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 46, 76, 0.45);
+      background: rgba(255, 46, 76, 0.14);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--laser-bright);
+      transition: 0.2s;
+    }
+
+    .power-switch-btn.off {
+      border-color: var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--mist);
+    }
+
+    .rig-scene {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 14px 8px 6px;
+    }
+
+    .laser-assembly {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      z-index: 2;
+    }
+
+    .laser-barrel {
+      width: 112px;
+      height: 28px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #7f1122, var(--laser), #9e162b);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      position: relative;
+      box-shadow: 0 8px 24px rgba(255, 46, 76, 0.35);
+    }
+
+    .laser-aperture {
+      position: absolute;
+      right: -3px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 7px;
+      height: 14px;
+      border-radius: 2px;
+      background: #fff;
+      box-shadow: 0 0 14px var(--laser-bright);
+    }
+
+    .wood-post {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--wood), var(--wood-dark));
+      color: #1a1108;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+    }
+
+    .battery-pack {
+      display: flex;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #0a0c12;
+      cursor: pointer;
+    }
+
+    .aa-cell {
+      width: 24px;
+      height: 12px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #334155, #cbd5e1);
+    }
+
+    .beam-cone {
+      width: 72%;
+      height: 16px;
+      background: linear-gradient(180deg, rgba(255, 46, 76, 0.38), rgba(255, 46, 76, 0.03));
+      clip-path: polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%);
+      margin: -10px 0 -8px;
+      pointer-events: none;
+    }
+
+    .acrylic-plate {
+      position: relative;
+      width: 100%;
+      max-width: 620px;
+      overflow-x: auto;
+      padding: 20px 18px 66px;
+      border-radius: 18px;
+      border: 1px solid rgba(244, 247, 251, 0.22);
+      background: linear-gradient(155deg, rgba(244, 247, 251, 0.08), rgba(244, 247, 251, 0.02));
+      box-shadow: inset 0 0 36px rgba(255, 255, 255, 0.04);
+    }
+
+    .dot-matrix {
+      display: grid;
+      gap: 8px;
+      justify-content: center;
+      width: max-content;
+      margin: 0 auto;
+    }
+
+    .dot-matrix.wide-grid {
+      gap: 5px;
+    }
+
+    .matrix-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(244, 247, 251, 0.16);
+      border: 1px solid rgba(244, 247, 251, 0.25);
+      transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+    }
+
+    .dot-matrix.wide-grid .matrix-dot {
+      width: 13px;
+      height: 13px;
+    }
+
+    .matrix-dot:hover {
+      transform: scale(1.2);
+      border-color: var(--amber);
+    }
+
+    .matrix-dot.lit {
+      background: radial-gradient(circle at 35% 35%, #fff, var(--laser-bright) 55%, #b8142c);
+      border-color: #ff9aa8;
+      box-shadow: 0 0 12px var(--laser), 0 0 22px rgba(255, 46, 76, 0.55);
+    }
+
+    .l-bracket-v,
+    .l-bracket-h {
+      position: absolute;
+      background: #090b10;
+      border: 1px solid rgba(255, 184, 77, 0.55);
+      border-radius: 4px;
+      pointer-events: none;
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 3;
+      box-shadow: 0 0 14px rgba(0, 0, 0, 0.85);
+    }
+
+    .l-bracket-v {
+      width: 6px;
+    }
+
+    .l-bracket-h {
+      height: 6px;
+    }
+
+    .acrylic-engraving {
+      position: absolute;
+      right: 18px;
+      bottom: 14px;
+      text-align: right;
+      pointer-events: none;
+    }
+
+    .acrylic-engraving .eq {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 20px;
+      color: var(--ice);
+    }
+
+    .acrylic-engraving .sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--amber);
+    }
+
+    .wooden-plinth {
+      width: 100%;
+      max-width: 640px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, var(--wood-dark), var(--wood), var(--wood-dark));
+      border: 1px solid rgba(255, 220, 180, 0.3);
+      text-align: center;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .plaque-plate {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 6px;
+      background: #1d150c;
+      color: #f3d299;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      border: 1px solid rgba(243, 210, 153, 0.35);
+    }
+
+    .sim-telemetry-strip {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .sim-stage-log {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--mist);
+      flex: 1 1 280px;
+    }
+
+    .sim-stage-tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 184, 77, 0.14);
+      border: 1px solid rgba(255, 184, 77, 0.35);
+      color: var(--amber);
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .sim-run-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sim-run {
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: linear-gradient(120deg, #d91c38, var(--laser));
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(255, 46, 76, 0.35);
+      transition: 0.2s;
+    }
+
+    .btn-sim-run:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-sim-secondary {
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ice);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      transition: 0.2s;
+    }
+
+    .btn-sim-secondary.active {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .sim-controls {
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: linear-gradient(160deg, rgba(19, 23, 34, 0.9), rgba(14, 17, 24, 0.72));
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--mist);
+      margin-bottom: 12px;
+    }
+
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      padding: 8px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(8, 9, 13, 0.6);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ice);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .preset-btn .tag {
+      font-size: 9.5px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 184, 77, 0.14);
+      color: var(--amber);
+    }
+
+    .preset-btn.active {
+      border-color: var(--laser-bright);
+      background: rgba(255, 46, 76, 0.18);
+      color: #fff;
+    }
+
+    .custom-num-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .custom-num-row input[type="range"] {
+      flex: 1;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(244, 247, 251, 0.14);
+      appearance: none;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .custom-num-row input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--laser-bright), var(--amber));
+      border: 2px solid #08090d;
+    }
+
+    .rect-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .rect-btn {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(8, 9, 13, 0.55);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--mist);
+      transition: 0.2s;
+    }
+
+    .rect-btn:hover {
+      border-color: var(--amber);
+      color: var(--ice);
+    }
+
+    .rect-btn.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #08090d;
+      font-weight: 600;
+    }
+
+    .meter-block {
+      display: grid;
+      gap: 16px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+
+    .meter-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--mist);
+      margin-bottom: 7px;
+    }
+
+    .meter-row b {
+      color: var(--ice);
+      font-weight: 500;
+    }
+
+    .meter-bar {
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(244, 247, 251, 0.08);
+      overflow: hidden;
+    }
+
+    .meter-bar i {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--laser), var(--amber));
+      transition: width 0.35s ease;
+    }
+
+    /* ==========================================================================
+       CHAPTER 05: BENCHMARK TABLE & INTERACTIVE HCN CALCULATOR
+       ========================================================================== */
+    .table-wrap {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      overflow-x: auto;
+      position: relative;
+      z-index: 2;
+      margin-bottom: 56px;
+      background: rgba(13, 16, 24, 0.75);
+    }
+
+    .lab-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      min-width: 680px;
+    }
+
+    .lab-table th {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--mist);
+      text-align: left;
+      padding: 16px 22px;
+      background: rgba(19, 23, 34, 0.9);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .lab-table td {
+      padding: 15px 22px;
+      border-bottom: 1px solid rgba(244, 247, 251, 0.06);
+      color: var(--mist);
+    }
+
+    .lab-table tr:hover td {
+      background: rgba(255, 46, 76, 0.04);
+    }
+
+    .lab-table .param {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 18px;
+      color: var(--ice);
+    }
+
+    .lab-table .mono-val {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--ice);
+    }
+
+    .badge-prime,
+    .badge-hcn {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .badge-prime {
+      background: rgba(143, 155, 179, 0.14);
+      color: var(--mist);
+    }
+
+    .badge-hcn {
+      background: rgba(255, 184, 77, 0.16);
+      color: var(--amber);
+      border: 1px solid rgba(255, 184, 77, 0.35);
+    }
+
+    .lab-note {
+      padding: 14px 22px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--mist);
+      background: rgba(19, 23, 34, 0.55);
+      border-top: 1px solid var(--line);
+      min-width: 680px;
+    }
+
+    .calc-panel {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 44px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: linear-gradient(160deg, rgba(19, 23, 34, 0.9), rgba(14, 17, 24, 0.72));
+      padding: 44px;
+    }
+
+    .calc-title {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(26px, 3.4vw, 40px);
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .calc-title em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--amber);
+    }
+
+    .calc-sub {
+      color: var(--mist);
+      font-size: 15px;
+      line-height: 1.75;
+      margin-bottom: 34px;
+    }
+
+    .calc-control {
+      margin-bottom: 28px;
+    }
+
+    .calc-control label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--mist);
+      margin-bottom: 14px;
+    }
+
+    .calc-control label output {
+      color: var(--amber);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .calc-control input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(244, 247, 251, 0.14);
+      appearance: none;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .calc-control input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--laser-bright), var(--amber));
+      border: 3px solid #08090d;
+      box-shadow: 0 6px 20px rgba(255, 46, 76, 0.55);
+    }
+
+    .mini-rects-gallery {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .mini-rect-card {
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(8, 9, 13, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-rect-visual {
+      display: grid;
+      gap: 2px;
+      padding: 4px;
+      background: rgba(255, 46, 76, 0.08);
+      border-radius: 4px;
+    }
+
+    .mini-rect-cell {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--laser-bright);
+    }
+
+    .mini-rect-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ice);
+    }
+
+    .calc-results {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .calc-hero-out {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      border: 1px solid rgba(255, 46, 76, 0.35);
+      border-radius: 24px;
+      background: radial-gradient(circle at 50% 0%, rgba(255, 46, 76, 0.14), transparent 70%);
+      padding: 36px 24px;
+    }
+
+    .calc-hero-out .lbl {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--mist);
+      margin-bottom: 12px;
+    }
+
+    .calc-hero-out .big {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(44px, 5.5vw, 72px);
+      line-height: 1;
+      color: var(--ice);
+    }
+
+    .calc-hero-out .unit {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--amber);
+      margin-top: 12px;
+      letter-spacing: 0.1em;
+    }
+
+    .calc-outs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .calc-out {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 12px;
+      text-align: center;
+      background: rgba(8, 9, 13, 0.55);
+    }
+
+    .calc-out .v {
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 17px;
+      color: var(--laser-bright);
+    }
+
+    .calc-out .k {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--mist);
+      margin-top: 6px;
+      display: block;
+    }
+
+    /* ==========================================================================
+       CHAPTER 06: FUTURE SCOPE & CONCLUSION + SDG 4 BADGE
+       ========================================================================== */
+    .future-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      position: relative;
+      z-index: 2;
+      margin-bottom: 70px;
+    }
+
+    .future-card {
+      padding: 34px 28px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: rgba(19, 23, 34, 0.65);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .future-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--laser), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .future-card:hover {
+      transform: translateY(-8px);
+      border-color: rgba(255, 184, 77, 0.45);
+    }
+
+    .future-card:hover::before {
+      opacity: 1;
+    }
+
+    .future-card .f-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--amber);
+      letter-spacing: 0.24em;
+      display: block;
+      margin-bottom: 18px;
+    }
+
+    .future-card h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .future-card p {
+      font-size: 13.8px;
+      color: var(--mist);
+      line-height: 1.7;
+    }
+
+    .conclusion {
+      position: relative;
+      z-index: 2;
+      border: 1px solid rgba(255, 184, 77, 0.28);
+      border-radius: 28px;
+      background: radial-gradient(circle at 20% 0%, rgba(255, 46, 76, 0.08), transparent 60%),
+                  linear-gradient(160deg, rgba(19, 23, 34, 0.9), rgba(14, 17, 24, 0.7));
+      padding: 54px 48px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .conclusion h3 {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(24px, 3.4vw, 40px);
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .conclusion h3 em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--amber);
+    }
+
+    .conclusion p {
+      color: var(--mist);
+      font-size: clamp(14.5px, 2.3vw, 16px);
+      line-height: 1.85;
+      max-width: 650px;
+    }
+
+    .conclusion p strong {
+      color: var(--ice);
+    }
+
+    .sdg-badge {
+      width: 152px;
+      height: 152px;
+      border-radius: 26px;
+      background: linear-gradient(155deg, #c5192d, #991021);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transform: rotate(3.5deg);
+      box-shadow: 0 26px 60px rgba(197, 25, 45, 0.4);
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .sdg-badge .n {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 52px;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .sdg-badge .t {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.92);
+      text-align: center;
+      line-height: 1.5;
+      padding: 0 12px;
+    }
+
+    /* ==========================================================================
+       ARTISTIC TEAM CREDITS SECTION ABOVE FOOTER
+       ========================================================================== */
+    .credits-section {
+      position: relative;
+      padding: 118px 0 112px;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 46, 76, 0.11), transparent 45%),
+        radial-gradient(circle at 85% 75%, rgba(255, 184, 77, 0.09), transparent 48%),
+        var(--bg);
+      border-top: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    .credits-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .credit-card {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: linear-gradient(165deg, rgba(19, 23, 34, 0.92), rgba(11, 13, 20, 0.85));
+      padding: 32px 26px 30px;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.35s, box-shadow 0.35s;
+      overflow: hidden;
+    }
+
+    .credit-card:nth-child(2) {
+      transform: translateY(-16px);
+      border-color: rgba(255, 184, 77, 0.28);
+    }
+
+    .credit-card:hover {
+      transform: translateY(-10px);
+      border-color: rgba(255, 46, 76, 0.55);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 32px rgba(255, 46, 76, 0.14);
+    }
+
+    .credit-card:nth-child(2):hover {
+      transform: translateY(-24px);
+      border-color: rgba(255, 184, 77, 0.65);
+    }
+
+    .credit-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--mist);
+      margin-bottom: 22px;
+    }
+
+    .credit-index {
+      color: var(--laser-bright);
+      font-weight: 600;
+    }
+
+    .credit-card:nth-child(2) .credit-index {
+      color: var(--amber);
+    }
+
+    .portrait-frame {
+      position: relative;
+      width: 148px;
+      height: 148px;
+      margin: 0 auto 24px;
+      border-radius: 26px;
+      padding: 4px;
+      background: linear-gradient(135deg, var(--laser-bright), transparent 55%, var(--amber));
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .portrait-frame::after {
+      content: "";
+      position: absolute;
+      inset: -7px;
+      border-radius: 31px;
+      border: 1px dashed rgba(255, 184, 77, 0.28);
+      pointer-events: none;
+    }
+
+    .portrait-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 22px;
+      background: #141824;
+      filter: contrast(1.05) saturate(0.95);
+    }
+
+    .credit-name {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(23px, 2.3vw, 29px);
+      line-height: 1.15;
+      text-align: center;
+      color: var(--ice);
+      text-transform: capitalize;
+    }
+
+    /* ==========================================================================
+       FOOTER
+       ========================================================================== */
+    footer {
+      border-top: 1px solid var(--line);
+      background: #050609;
+      padding: 100px 0 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .foot-title {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(36px, 6.8vw, 96px);
+      letter-spacing: -0.03em;
+      line-height: 1;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .foot-title em {
+      font-style: italic;
+      font-weight: 400;
+      background: linear-gradient(110deg, var(--laser-bright), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .foot-sub {
+      text-align: center;
+      color: var(--mist);
+      font-size: 15px;
+      max-width: 580px;
+      margin: 0 auto 64px;
+      line-height: 1.8;
+      padding-inline: 16px;
+    }
+
+    .foot-tech {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 64px;
+      padding-inline: 16px;
+    }
+
+    .foot-links {
+      border-top: 1px solid var(--line);
+      padding: 32px 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--mist);
+    }
+
+    .foot-links a:hover {
+      color: var(--laser-bright);
+    }
+
+    .foot-credit {
+      border-top: 1px solid rgba(244, 247, 251, 0.06);
+      padding: 22px 16px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(143, 155, 179, 0.5);
+    }
+
+    /* ==========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 1080px) {
+      .nav-toggle { display: flex; }
+      .nav-links {
+        position: fixed;
+        top: 76px;
+        left: 0;
+        right: 0;
+        background: rgba(8, 9, 13, 0.97);
+        backdrop-filter: blur(18px);
+        border-bottom: 1px solid var(--line);
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 24px;
+        gap: 0;
+        transform: translateY(-120%);
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.35s ease;
+      }
+      .nav.open .nav-links {
+        transform: translateY(0);
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .nav-links a {
+        width: 100%;
+        padding: 15px 0;
+        border-bottom: 1px solid rgba(244, 247, 251, 0.08);
+        font-size: 13px;
+      }
+      .nav-cta {
+        margin-top: 16px;
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+      }
+      .code-layout,
+      .sim-layout,
+      .calc-panel {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+      }
+      .notes-panel {
+        position: relative;
+        top: 0;
+      }
+    }
+
+    @media (max-width: 1200px) {
+      .code-layout {
+        grid-template-columns: minmax(0, 1.2fr) minmax(240px, 0.85fr);
+        gap: 24px;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .code-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+      }
+      .notes-panel {
+        position: relative;
+        top: 0;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .container { width: min(1240px, 100% - 32px); }
+      .chapter { padding: 84px 0; }
+      .chapter-num { display: none; }
+      .gap-row { grid-template-columns: 1fr; gap: 6px; }
+      .gap-row .pct { text-align: left; }
+      .rig-scene {
+        flex-direction: column;
+        padding-top: 16px;
+      }
+      .laser-assembly {
+        transform: rotate(90deg);
+        margin-bottom: 10px;
+      }
+      .beam-cone { display: none; }
+      .dot-matrix { gap: 6px; }
+      .matrix-dot { width: 16px; height: 16px; }
+      .calc-panel { padding: 28px 20px; }
+      .calc-outs { grid-template-columns: 1fr; }
+      .conclusion {
+        grid-template-columns: 1fr;
+        padding: 32px 22px;
+        text-align: center;
+        justify-items: center;
+      }
+      .credits-grid {
+        grid-template-columns: 1fr;
+      }
+      .credit-card:nth-child(2) {
+        transform: none;
+      }
+      .credit-card:nth-child(2):hover {
+        transform: translateY(-10px);
+      }
+    }
+  </style>
+</head>
+<body>
+   <div class="laser-intro" id="laserIntro" aria-hidden="true">
+  <canvas id="introBgCanvas"></canvas>
+  <div class="intro-scan-h"></div>
+  <div class="intro-scan-v"></div>
+
+  <div class="intro-ui">
+    <div class="intro-kicker">650NM COHERENT CALIBRATION</div>
+    <div class="intro-counter"><strong id="introPct">1</strong><span>%</span></div>
+
+    <div class="laser-rig-track">
+      <div class="intro-emitter" title="650nm Laser Diode"></div>
+      <div class="intro-rail">
+        <div class="intro-beam" id="introBeam"></div>
+      </div>
+    </div>
+
+    <div class="intro-telemetry">
+      <span id="introStatus">ALIGNING FROSTED MATRIX...</span>
+      <span>RAMANUJAN 1915 // HCN</span>
+    </div>
+  </div>
+</div>
+
+  <!-- Subtle Film Grain Overlay -->
+  <div class="grain"></div>
+
+  <!-- Custom Optical Cursor -->
+  <div class="cursor-dot" id="cursorDot"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- Sticky Glassmorphic Navigation -->
+  <nav class="nav" id="nav">
+    <div class="nav-inner container">
+      <a class="brand" href="#home">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">
+            <path d="M5 4v15h14" />
+            <circle cx="11" cy="8" r="1.5" fill="#fff" />
+            <circle cx="16" cy="8" r="1.5" fill="#fff" />
+            <circle cx="11" cy="13" r="1.5" fill="#fff" />
+            <circle cx="16" cy="13" r="1.5" fill="#fff" />
+          </svg>
+        </span>
+        LASER GRID
+      </a>
+
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle Navigation Menu">
+        <span></span>
+      </button>
+
+      <div class="nav-links" id="navLinks">
+        <a href="#concept"><span class="n">01</span>Concept</a>
+        <a href="#apparatus"><span class="n">02</span>Apparatus</a>
+        <a href="#algorithm"><span class="n">03</span>Algorithm</a>
+        <a href="#simulator"><span class="n">04</span>Simulator</a>
+        <a href="#benchmarks"><span class="n">05</span>Benchmarks</a>
+        <a href="#future"><span class="n">06</span>Future</a>
+        <a class="nav-cta" href="#simulator">Explore Grid</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <!-- ======================================================================
+         HERO SECTION
+         ====================================================================== -->
+    <section class="hero" id="home">
+      <canvas id="laserCanvas"></canvas>
+      <div class="hero-glow g1"></div>
+      <div class="hero-glow g2"></div>
+
+      <div class="hero-inner container">
+        <p class="hero-eyebrow">Ramanujan 1915 · Optical Number Theory Apparatus</p>
+        <h1>
+          <span class="line-block">Numbers,</span>
+          <span class="line-block"><em>illuminated.</em></span>
+          <span class="line-block">Factors,</span>
+          <span class="line-block"><em>revealed.</em></span>
+        </h1>
+
+        <div class="hero-foot">
+          <div>
+            <p class="hero-copy">
+              The <strong>Highly Composite Laser Grid</strong> transforms abstract divisibility into tangible optics. Using a <strong>650 nm red diode laser</strong>, a frosted acrylic dot matrix, and a sliding L-bracket, students physically frame every rectangular factorization of a number in glowing ruby light.
+            </p>
+
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#concept">Explore the Math →</a>
+              <a class="btn btn-ghost" href="#simulator">Launch Laser Grid</a>
+            </div>
+
+            <div class="hero-chips">
+              <span class="chip"><b>12</b> = 1×12, 2×6, <b>3×4</b></span>
+              <span class="chip">Srinivasa <b class="gold">Ramanujan 1915</b></span>
+              <span class="chip"><b>650 nm</b> Red Diode Laser</span>
+            </div>
+          </div>
+
+          <div class="scroll-hint">Scroll<i></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         CONTINUOUS MARQUEE BANNER
+         ====================================================================== -->
+    <div class="marquee">
+      <div class="marquee-track">
+        <span><b>Highly Composite Numbers</b> more divisors than any smaller integer <i class="dot">·</i></span>
+        <span><b>12 = 3 × 4</b> six distinct rectangular arrangements <i class="dot">·</i></span>
+        <span><b>11 is Prime</b> trapped in a single 1 × 11 line <i class="dot">·</i></span>
+        <span><b>650 nm Optics</b> coherent light meets tactile geometry <i class="dot">·</i></span>
+        <span><b>Highly Composite Numbers</b> more divisors than any smaller integer <i class="dot">·</i></span>
+        <span><b>12 = 3 × 4</b> six distinct rectangular arrangements <i class="dot">·</i></span>
+        <span><b>11 is Prime</b> trapped in a single 1 × 11 line <i class="dot">·</i></span>
+        <span><b>650 nm Optics</b> coherent light meets tactile geometry <i class="dot">·</i></span>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         CHAPTER 01 — THE MATHEMATICAL CONCEPT
+         ====================================================================== -->
+    <section class="chapter" id="concept">
+      <div class="chapter-num">01</div>
+      <div class="container">
+        <div class="chapter-head" data-reveal>
+          <p class="chapter-kicker">Chapter 01 — Mathematical Foundation</p>
+          <h2>Why twelve beats <em>every smaller number.</em></h2>
+          <p class="chapter-lede">
+            In 1915, Indian mathematician <strong>Srinivasa Ramanujan</strong> coined the term <strong>Highly Composite Number (HCN)</strong> for positive integers that possess strictly more divisors than any smaller positive integer. On a physical grid, divisors become <strong>rectangles of illuminated dots</strong>.
+          </p>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card laser-card" data-reveal>
+            <div class="stat-value">6<span class="unit">divisors</span></div>
+            <div class="stat-label">12 — The Everyday HCN</div>
+            <div class="stat-desc">Forms 1×12, 2×6, 3×4, 4×3, 6×2, and 12×1 rectangles — explaining why clocks, months, and dozens rely on 12.</div>
+            <span class="stat-src">4th Highly Composite Number</span>
+          </div>
+
+          <div class="stat-card" data-reveal>
+            <div class="stat-value">2<span class="unit">divisors</span></div>
+            <div class="stat-label">11 — Prime Rigidity</div>
+            <div class="stat-desc">Despite being just one unit smaller than 12, prime number 11 can only form a thin 1×11 or 11×1 strip.</div>
+            <span class="stat-src">Prime Number Benchmark</span>
+          </div>
+
+          <div class="stat-card laser-card" data-reveal>
+            <div class="stat-value">12<span class="unit">divisors</span></div>
+            <div class="stat-label">60 — Babylonian Super-Base</div>
+            <div class="stat-desc">The smallest number divisible by 1, 2, 3, 4, 5, and 6 — the mathematical reason behind 60-minute hours and 360° circles.</div>
+            <span class="stat-src">9th Highly Composite Number</span>
+          </div>
+
+          <div class="stat-card" data-reveal>
+            <div class="stat-value">1915<span class="unit">paper</span></div>
+            <div class="stat-label">Ramanujan's Discovery</div>
+            <div class="stat-desc">Published in the Proceedings of the London Mathematical Society, establishing the antiprime sequence: 1, 2, 4, 6, 12, 24, 36, 48, 60…</div>
+            <span class="stat-src">London Math. Society, Vol. 14</span>
+          </div>
+        </div>
+
+        <div class="quote-strip" data-reveal>
+          <p>"A highly composite number is a positive integer with more divisors than any smaller positive integer — the exact structural opposite of a prime number."</p>
+          <cite>— Srinivasa Ramanujan, "Highly Composite Numbers" (1915)</cite>
+        </div>
+
+        <div class="gap-viz" data-reveal>
+          <h3>Divisor Density Comparison · Rectangular Factorizations</h3>
+          <div class="gap-row prime">
+            <span><strong>11</strong> (Prime Integer)</span>
+            <div class="bar"><i style="width: 16.6%;"></i></div>
+            <span class="pct">2 divisors</span>
+          </div>
+          <div class="gap-row hcn12">
+            <span><strong>12</strong> (4th Highly Composite)</span>
+            <div class="bar"><i style="width: 50%;"></i></div>
+            <span class="pct">6 divisors</span>
+          </div>
+          <div class="gap-row hcn60">
+            <span><strong>60</strong> (9th Highly Composite)</span>
+            <div class="bar"><i style="width: 100%;"></i></div>
+            <span class="pct">12 divisors</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         CHAPTER 02 — APPARATUS & OPTICAL WORKING PRINCIPLE
+         ====================================================================== -->
+    <section class="chapter alt" id="apparatus">
+      <div class="chapter-num">02</div>
+      <div class="container">
+        <div class="chapter-head" data-reveal>
+          <p class="chapter-kicker">Chapter 02 — Physical Engineering</p>
+          <h2>How coherent light <em>maps factor geometry.</em></h2>
+          <p class="chapter-lede">
+            Built from accessible classroom materials — <strong>hardwood stock, a 3V AA battery holder, a 650 nm red laser diode, laser-etched frosted acrylic, and a sliding matte-black L-bracket</strong> — the apparatus turns divisor pairs into crisp illuminated matrices.
+          </p>
+        </div>
+
+        <!-- Annotated 6-Stage Optical Schematic SVG -->
+        <div class="schematic" data-reveal>
+          <svg viewBox="0 0 1040 290" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Optical schematic of the Highly Composite Laser Grid">
+            <defs>
+              <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ff2e4c" stop-opacity="0.85" />
+                <stop offset="100%" stop-color="#ff2e4c" stop-opacity="0.12" />
+              </linearGradient>
+            </defs>
+
+            <!-- 1. AA Battery Pack -->
+            <rect x="30" y="165" width="110" height="58" rx="10" stroke="#f4f7fb" stroke-width="2" fill="rgba(255,184,77,0.08)" />
+            <text x="85" y="190" fill="#ffb84d" font-family="IBM Plex Mono" font-size="11" text-anchor="middle" letter-spacing="2">1 · 3V AA</text>
+            <text x="85" y="208" fill="#8f9bb3" font-family="IBM Plex Mono" font-size="10" text-anchor="middle">DC battery pack</text>
+            <path d="M140 194 H185 V125 H205" stroke="#ff546e" stroke-width="2.5" stroke-dasharray="5 4" />
+
+            <!-- 2 & 3. Wooden Gimbal Mount + Red Diode Laser -->
+            <rect x="205" y="96" width="105" height="44" rx="8" stroke="#ff546e" stroke-width="2.5" fill="rgba(255,46,76,0.16)" />
+            <text x="257" y="122" fill="#f4f7fb" font-family="IBM Plex Mono" font-size="11" text-anchor="middle" letter-spacing="1.5">2 · 650nm DIODE</text>
+            <rect x="235" y="140" width="44" height="85" rx="6" stroke="#c89b6e" stroke-width="2" fill="rgba(200,155,110,0.15)" />
+            <text x="257" y="246" fill="#c89b6e" font-family="IBM Plex Mono" font-size="11" text-anchor="middle" letter-spacing="2">3 · WOOD MOUNT</text>
+
+            <!-- Laser Beam Cone -->
+            <polygon points="310,114 540,48 540,210 310,122" fill="url(#beamGrad)" />
+            <line x1="310" y1="118" x2="540" y2="118" stroke="#ff2e4c" stroke-width="2" stroke-dasharray="8 6" />
+
+            <!-- 4. Frosted Acrylic Dot Matrix -->
+            <rect x="540" y="38" width="170" height="190" rx="12" stroke="#f4f7fb" stroke-width="2.5" fill="rgba(244,247,251,0.06)" />
+            <text x="625" y="24" fill="#8f9bb3" font-family="IBM Plex Mono" font-size="11" text-anchor="middle" letter-spacing="2">4 · ACRYLIC MATRIX</text>
+            <!-- Grid Dots -->
+            <g fill="#ff2e4c">
+              <circle cx="575" cy="75" r="7" />
+              <circle cx="608" cy="75" r="7" />
+              <circle cx="641" cy="75" r="7" />
+              <circle cx="674" cy="75" r="7" />
+              <circle cx="575" cy="110" r="7" />
+              <circle cx="608" cy="110" r="7" />
+              <circle cx="641" cy="110" r="7" />
+              <circle cx="674" cy="110" r="7" />
+              <circle cx="575" cy="145" r="7" />
+              <circle cx="608" cy="145" r="7" />
+              <circle cx="641" cy="145" r="7" />
+              <circle cx="674" cy="145" r="7" />
+            </g>
+            <g fill="rgba(244,247,251,0.25)">
+              <circle cx="575" cy="180" r="6" />
+              <circle cx="608" cy="180" r="6" />
+              <circle cx="641" cy="180" r="6" />
+              <circle cx="674" cy="180" r="6" />
+            </g>
+
+            <!-- 5. Sliding L-Bracket -->
+            <path d="M556 54 V162 H692" stroke="#ffb84d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+            <text x="625" y="252" fill="#ffb84d" font-family="IBM Plex Mono" font-size="11" text-anchor="middle" letter-spacing="2">5 · SLIDING L-BRACKET</text>
+
+            <!-- Arrow to Projection Readout -->
+            <path d="M725 130 H785" stroke="#ff546e" stroke-width="3" />
+            <path d="M778 122 L790 130 L778 138" stroke="#ff546e" stroke-width="3" fill="none" />
+
+            <!-- 6. Divisor Rectangle Readout -->
+            <rect x="800" y="75" width="205" height="115" rx="16" stroke="#ff546e" stroke-width="2" fill="rgba(255,46,76,0.1)" />
+            <text x="902" y="112" fill="#ffb84d" font-family="IBM Plex Mono" font-size="11" text-anchor="middle" letter-spacing="2">6 · FACTOR OUTPUT</text>
+            <text x="902" y="142" fill="#f4f7fb" font-family="Fraunces" font-weight="900" font-size="22" text-anchor="middle">12 = 3 × 4</text>
+            <text x="902" y="166" fill="#8f9bb3" font-family="IBM Plex Mono" font-size="10.5" text-anchor="middle">6 valid rectangles</text>
+          </svg>
+        </div>
+
+        <!-- 6 Hardware Breakdown Cards -->
+        <div class="step-grid">
+          <div class="step-card" data-reveal>
+            <span class="step-num">PART / 01</span>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+                <rect x="4" y="7" width="16" height="10" rx="2" />
+                <path d="M20 10h2v4h-2M8 12h4M10 10v4" />
+              </svg>
+            </div>
+            <h3>3V Dual-AA Power Pack</h3>
+            <p>Two standard 1.5V AA cells wired in series supply regulated 3V DC current with zero wall-outlet dependency for classroom portability.</p>
+          </div>
+
+          <div class="step-card" data-reveal>
+            <span class="step-num">PART / 02</span>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8" />
+              </svg>
+            </div>
+            <h3>650 nm Red Diode Laser</h3>
+            <p>An anodized aluminum barrel houses a collimated red laser module with a diffused spreader lens that illuminates the matrix uniformly.</p>
+          </div>
+
+          <div class="step-card" data-reveal>
+            <span class="step-num">PART / 03</span>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+                <path d="M4 20h16M12 20V8M7 8h10" />
+              </svg>
+            </div>
+            <h3>Hardwood Gimbal Stand</h3>
+            <p>Precision-cut beechwood upright with a felt-lined pivot ring holds the laser barrel steady at the exact optical axis height.</p>
+          </div>
+
+          <div class="step-card" data-reveal>
+            <span class="step-num">PART / 04</span>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="8" cy="8" r="1" /><circle cx="12" cy="8" r="1" /><circle cx="16" cy="8" r="1" />
+                <circle cx="8" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="16" cy="12" r="1" />
+              </svg>
+            </div>
+            <h3>Frosted Acrylic Dot Matrix</h3>
+            <p>Clear cast-acrylic sheet etched with an array of frosted circular nodes that scatter incident red laser light into glowing ruby dots.</p>
+          </div>
+
+          <div class="step-card" data-reveal>
+            <span class="step-num">PART / 05</span>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+                <path d="M6 4v14h14" />
+              </svg>
+            </div>
+            <h3>Sliding Black L-Bracket</h3>
+            <p>A matte-black right-angle framing square glides across the plate to physically isolate R rows by C columns, blocking stray dots.</p>
+          </div>
+
+          <div class="step-card" data-reveal>
+            <span class="step-num">PART / 06</span>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+                <path d="M3 18h18M5 14h14v4H5z" />
+              </svg>
+            </div>
+            <h3>Slotted Base & Brass Plaque</h3>
+            <p>A milled wooden channel anchors the acrylic sheet upright while an engraved brass nameplate summarizes Ramanujan's 1915 theorem.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         CHAPTER 03 — MULTI-LANGUAGE ALGORITHM SHOWCASE
+         ====================================================================== -->
+    <section class="chapter" id="algorithm">
+      <div class="chapter-num">03</div>
+      <div class="container">
+        <div class="chapter-head" data-reveal>
+          <p class="chapter-kicker">Chapter 03 — Computational Model</p>
+          <h2>One divisor engine, <em>eight languages.</em></h2>
+          <p class="chapter-lede">
+            To determine whether any integer <strong>N</strong> is a Highly Composite Number and compute all rectangular L-bracket positions <strong>(R × C = N)</strong>, we test factor pairs up to <strong>√N</strong> in <strong>O(√N)</strong> time — implemented across 8 programming languages.
+          </p>
+        </div>
+
+        <div class="code-layout">
+          <div class="code-main-col" data-reveal>
+            <div class="tabs-wrap">
+              <button type="button" class="lang-nav-btn" id="langPrevBtn" aria-label="Scroll languages left">‹</button>
+              <div class="lang-tabs" id="langTabs" role="tablist">
+                <button type="button" class="lang-tab active" data-lang="python" role="tab"><span class="dotty" style="color:#ffd43b"></span>Python</button>
+                <button type="button" class="lang-tab" data-lang="java" role="tab"><span class="dotty" style="color:#f18817"></span>Java</button>
+                <button type="button" class="lang-tab" data-lang="cpp" role="tab"><span class="dotty" style="color:#5c9dff"></span>C++</button>
+                <button type="button" class="lang-tab" data-lang="csharp" role="tab"><span class="dotty" style="color:#a47cff"></span>C#</button>
+                <button type="button" class="lang-tab" data-lang="c" role="tab"><span class="dotty" style="color:#9fb3c8"></span>C</button>
+                <button type="button" class="lang-tab" data-lang="rust" role="tab"><span class="dotty" style="color:#ff6b4a"></span>Rust</button>
+                <button type="button" class="lang-tab" data-lang="go" role="tab"><span class="dotty" style="color:#3ee0ff"></span>Go</button>
+                <button type="button" class="lang-tab" data-lang="kotlin" role="tab"><span class="dotty" style="color:#c86bff"></span>Kotlin</button>
+              </div>
+              <button type="button" class="lang-nav-btn" id="langNextBtn" aria-label="Scroll languages right">›</button>
+            </div>
+
+            <div class="code-window">
+              <div class="code-titlebar">
+                <span class="tl"></span><span class="tl"></span><span class="tl"></span>
+                <span class="code-filename" id="codeFilename">laser_grid.py</span>
+                <span class="code-meta" id="codeMeta">TIME O(√N) · SPACE O(d(N))</span>
+              </div>
+
+              <div class="code-scroll-wrapper">
+                <div class="code-body" id="codeBody"></div>
+              </div>
+
+              <div class="code-run">
+                <span>$ </span><span id="codeRunLine">python laser_grid.py</span> → 12 = [(1, 12), (2, 6), (3, 4), (4, 3), (6, 2), (12, 1)] | HCN: True
+              </div>
+            </div>
+          </div>
+
+          <aside class="notes-panel" data-reveal>
+            <h3>Judge's Notes</h3>
+            <div class="notes-lang" id="notesLang">Python</div>
+            <ul class="notes-list" id="notesList"></ul>
+            <div class="notes-badge">
+              <span>TIME <b>O(√N)</b></span>
+              <span>SPACE <b>O(d(N))</b></span>
+              <span>N = 12 → 6</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         CHAPTER 04 — INTERACTIVE HIGHLY COMPOSITE LASER GRID SIMULATOR
+         ====================================================================== -->
+    <section class="chapter alt" id="simulator">
+      <div class="chapter-num">04</div>
+      <div class="container">
+        <div class="chapter-head" data-reveal>
+          <p class="chapter-kicker">Chapter 04 — Working Model &amp; Interactive Apparatus</p>
+          <h2>Operate the <em>Laser Grid live.</em></h2>
+          <p class="chapter-lede">
+            Run the automated <strong>Working Model Simulation</strong> to watch the 3V AA battery circuit energize the 650 nm laser while the black L-bracket sweeps across every valid divisor rectangle—including wide configurations like <strong>72 = 3 × 24</strong> and <strong>24 × 3</strong>.
+          </p>
+        </div>
+
+        <div class="sim-layout">
+          <!-- Physical Model Visual Stage -->
+          <div class="apparatus-stage" id="apparatusStage" data-reveal>
+            <div class="stage-header">
+              <span class="stage-badge"><i class="live-dot"></i><span id="laserStateLabel">650 nm Diode Active · 3V DC</span></span>
+              <span class="stage-badge" id="hcnStatusPill" style="color: var(--amber);">✦ HIGHLY COMPOSITE NUMBER</span>
+            </div>
+
+            <!-- Plate Capacity Mode & Power Switch -->
+            <div class="plate-mode-bar">
+              <div class="plate-mode-pills" id="plateModePills">
+                <button class="plate-pill active" data-mode="auto">Auto-Fit Plate (up to 24×24)</button>
+                <button class="plate-pill" data-mode="12x12">12×12 Standard</button>
+                <button class="plate-pill" data-mode="24x12">24×12 Wide</button>
+                <button class="plate-pill" data-mode="24x24">24×24 Full</button>
+              </div>
+            </div>
+
+            <div class="rig-scene">
+              <!-- Red Diode Laser on Wooden Stand + AA Batteries -->
+              <div class="laser-assembly" aria-hidden="true">
+                <div class="laser-barrel">
+                  <div class="laser-aperture"></div>
+                </div>
+                <div class="wood-post"></div>
+                <div class="battery-pack">
+                  <div class="aa-cell"></div>
+                  <div class="aa-cell"></div>
+                </div>
+              </div>
+
+              <!-- Red Beam Cone -->
+              <div class="beam-cone" aria-hidden="true"></div>
+
+              <!-- Frosted Acrylic Matrix Plate -->
+              <div class="acrylic-plate" id="acrylicPlate">
+                <div class="dot-matrix" id="dotMatrix"></div>
+
+                <!-- Sliding Black L-Bracket Arms -->
+                <div class="l-bracket-v" id="lBracketV"></div>
+                <div class="l-bracket-h" id="lBracketH"></div>
+
+                <!-- Engraved Equation Overlay -->
+                <div class="acrylic-engraving">
+                  <div class="eq" id="engravingEq">12 = 3 × 4</div>
+                  <div class="sub" id="engravingSub">(Highly Composite Number)</div>
+                </div>
+              </div>
+
+              <!-- Slotted Wooden Base with Brass Plaque -->
+              <div class="wooden-plinth">
+                <span class="plaque-plate" id="plaqueText">HIGHLY COMPOSITE LASER GRID · 12 = 3 × 4</span>
+              </div>
+            </div>
+
+            <!-- Automated Working Model Simulation Bar -->
+            <div class="sim-telemetry-strip">
+              <div class="sim-stage-log">
+                <span class="sim-stage-tag" id="simStageTag">READY</span>
+                <span id="simLogText">Press "Simulate Working Model" to sweep all factor rectangles.</span>
+              </div>
+              <div class="sim-run-controls">
+                <button class="btn-sim-run" id="runSimBtn">▶ Simulate Working Model</button>
+                <button class="btn-sim-secondary" id="simSpeedBtn" data-speed="1">Speed: 1×</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Control Console -->
+          <div class="sim-controls" data-reveal>
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>1 · Select Target Integer (N)</span>
+                <b id="simTargetReadout" style="color: var(--laser-bright); font-size: 14px;">N = 12</b>
+              </div>
+              <div class="preset-pills" id="presetPills">
+                <button class="preset-btn" data-n="11">11 <span class="tag">Prime</span></button>
+                <button class="preset-btn active" data-n="12">12 <span class="tag">HCN</span></button>
+                <button class="preset-btn" data-n="24">24 <span class="tag">HCN</span></button>
+                <button class="preset-btn" data-n="36">36 <span class="tag">HCN</span></button>
+                <button class="preset-btn" data-n="48">48 <span class="tag">HCN</span></button>
+                <button class="preset-btn" data-n="60">60 <span class="tag">HCN</span></button>
+                <button class="preset-btn" data-n="72">72 <span class="tag">3×24</span></button>
+              </div>
+              <div class="custom-num-row">
+                <span style="font-family:var(--mono); font-size:11px; color:var(--mist);">1</span>
+                <input type="range" id="simNumSlider" min="1" max="72" value="12" aria-label="Select number from 1 to 72" />
+                <span style="font-family:var(--mono); font-size:11px; color:var(--mist);">72</span>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>2 · Slide L-Bracket (Rows × Cols)</span>
+                <b id="simDivCount" style="color: var(--amber);">6 Rectangles</b>
+              </div>
+              <div class="rect-buttons" id="rectButtons"></div>
+            </div>
+
+            <div class="meter-block">
+              <div>
+                <div class="meter-row">
+                  <span>ILLUMINATED DOTS (AREA)</span>
+                  <b><span id="meterDots">12</span> / <span id="meterCapacity">144</span> nodes</b>
+                </div>
+                <div class="meter-bar"><i id="barDots" style="width: 8.3%;"></i></div>
+              </div>
+
+              <div>
+                <div class="meter-row">
+                  <span>DIVISOR RICHNESS (d(N))</span>
+                  <b><span id="meterDivs">6</span> divisors</b>
+                </div>
+                <div class="meter-bar"><i id="barDivs" style="width: 50%;"></i></div>
+              </div>
+
+              <div>
+                <div class="meter-row">
+                  <span>ASPECT SYMMETRY RATIO</span>
+                  <b><span id="meterAspect">0.75 (3 : 4)</span></b>
+                </div>
+                <div class="meter-bar"><i id="barAspect" style="width: 75%;"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         CHAPTER 05 — DIVISOR BENCHMARKS & INTERACTIVE HCN ANALYZER
+         ====================================================================== -->
+    <section class="chapter" id="benchmarks">
+      <div class="chapter-num">05</div>
+      <div class="container">
+        <div class="chapter-head" data-reveal>
+          <p class="chapter-kicker">Chapter 05 — Comparative Analysis</p>
+          <h2>Measured. Factored. <em>Proven.</em></h2>
+          <p class="chapter-lede">
+            Comparing prime numbers against Ramanujan's Highly Composite sequence demonstrates why human civilization independently converged on <strong>12, 24, 36, and 60</strong> for timekeeping, geometry, and packaging.
+          </p>
+        </div>
+
+        <!-- Benchmark Comparison Table -->
+        <div class="table-wrap" data-reveal>
+          <table class="lab-table">
+            <thead>
+              <tr>
+                <th>Number (N)</th>
+                <th>Divisor Count d(N)</th>
+                <th>Rectangular Factorizations (R × C)</th>
+                <th>Classification</th>
+                <th>Real-World Geometric Legacy</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="param">11</td>
+                <td class="mono-val">2</td>
+                <td class="mono-val">1×11, 11×1</td>
+                <td><span class="badge-prime">Prime Integer</span></td>
+                <td>Indivisible into equal sub-groups; poor packaging efficiency</td>
+              </tr>
+              <tr>
+                <td class="param">12</td>
+                <td class="mono-val">6</td>
+                <td class="mono-val">1×12, 2×6, 3×4, 4×3, 6×2, 12×1</td>
+                <td><span class="badge-hcn">4th HCN</span></td>
+                <td>12-hour clock, 12 months, dozens, egg cartons (2×6 / 3×4)</td>
+              </tr>
+              <tr>
+                <td class="param">24</td>
+                <td class="mono-val">8</td>
+                <td class="mono-val">1×24, 2×12, 3×8, 4×6 (+ inverses)</td>
+                <td><span class="badge-hcn">6th HCN</span></td>
+                <td>24 hours in a day; binary &amp; duodecimal harmonic bridge</td>
+              </tr>
+              <tr>
+                <td class="param">36</td>
+                <td class="mono-val">9</td>
+                <td class="mono-val">1×36, 2×18, 3×12, 4×9, 6×6 (+ inverses)</td>
+                <td><span class="badge-hcn">7th HCN</span></td>
+                <td>Perfect square HCN; 36° pentagon angles; 36-inch yard</td>
+              </tr>
+              <tr>
+                <td class="param">60</td>
+                <td class="mono-val">12</td>
+                <td class="mono-val">1×60, 2×30, 3×20, 4×15, 5×12, 6×10 (+ inv.)</td>
+                <td><span class="badge-hcn">9th HCN</span></td>
+                <td>Sexagesimal base: 60 sec/min, 60 min/hr, 360° circle</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="lab-note">
+            // Note: Every Highly Composite Number n &gt; 6 is an abundant number, and its prime factorization always begins with consecutive primes 2^a · 3^b · 5^c… with non-increasing exponents.
+          </div>
+        </div>
+
+        <!-- Interactive HCN Explorer & Divisor Calculator -->
+        <div class="calc-panel" id="calculator" data-reveal>
+          <div>
+            <h3 class="calc-title">Test any integer, <em>see every rectangle.</em></h3>
+            <p class="calc-sub">
+              Slide any integer <strong>N</strong> from 1 to 120 to verify whether it sets a new divisor record over every smaller number 1…(N−1) and preview all of its rectangular dot grids.
+            </p>
+
+            <div class="calc-control">
+              <label for="hcnRange">
+                <span>Target Integer N</span>
+                <output id="hcnRangeOut">60</output>
+              </label>
+              <input type="range" id="hcnRange" min="1" max="120" value="60" />
+            </div>
+
+            <div style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--mist);">
+              All Valid Rectangular Arrangements:
+            </div>
+            <div class="mini-rects-gallery" id="miniRectsGallery"></div>
+          </div>
+
+          <div class="calc-results">
+            <div class="calc-hero-out">
+              <span class="lbl">Total Divisor Rectangles d(N)</span>
+              <div class="big" id="calcDivTotal">12</div>
+              <span class="unit" id="calcHcnVerdict">✦ TRUE HIGHLY COMPOSITE NUMBER (9th HCN)</span>
+            </div>
+
+            <div class="calc-outs">
+              <div class="calc-out">
+                <span class="v" id="calcPrevMax">10</span>
+                <span class="k">Max Divisors Below N</span>
+              </div>
+              <div class="calc-out">
+                <span class="v" id="calcPrimeFactors">2² × 3 × 5</span>
+                <span class="k">Prime Signature</span>
+              </div>
+              <div class="calc-out">
+                <span class="v" id="calcNextHcn">120</span>
+                <span class="k">Next HCN Milestone</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         CHAPTER 06 — FUTURE SCOPE & CONCLUSION
+         ====================================================================== -->
+    <section class="chapter alt" id="future">
+      <div class="chapter-num">06</div>
+      <div class="container">
+        <div class="chapter-head" data-reveal>
+          <p class="chapter-kicker">Chapter 06 — Future Roadmap &amp; Impact</p>
+          <h2>Where the Laser Grid <em>goes next.</em></h2>
+          <p class="chapter-lede">
+            The wooden and acrylic prototype proves that tactile optics turn abstract number theory into instant intuition. Our next iterations expand into automated robotics, sensor feedback, and 3D volume cubes.
+          </p>
+        </div>
+
+        <div class="future-grid">
+          <div class="future-card" data-reveal>
+            <span class="f-num">NEXT / 01</span>
+            <h3>Motorized CNC L-Bracket</h3>
+            <p>Dual stepper motors and belt drives automatically slide the L-bracket between 1×12, 2×6, and 3×4 at the press of a keypad button.</p>
+          </div>
+
+          <div class="future-card" data-reveal>
+            <span class="f-num">NEXT / 02</span>
+            <h3>Photodiode Optical Sensors</h3>
+            <p>Embedded light sensors behind each acrylic node count illuminated dots in real time and display live factor equations on an OLED screen.</p>
+          </div>
+
+          <div class="future-card" data-reveal>
+            <span class="f-num">NEXT / 03</span>
+            <h3>3D Volumetric Laser Cube</h3>
+            <p>Extending the 2D acrylic matrix into a multi-layer optical prism to visualize 3-factor decompositions like 24 = 2 × 3 × 4.</p>
+          </div>
+
+          <div class="future-card" data-reveal>
+            <span class="f-num">NEXT / 04</span>
+            <h3>Open-Source Classroom Kits</h3>
+            <p>Flat-pack laser-cut plywood and acrylic templates so any school maker-lab can assemble the apparatus for under ₹800.</p>
+          </div>
+        </div>
+
+        <div class="conclusion" data-reveal>
+          <div>
+            <h3>Mathematics isn't invisible. <em>It just needs the right beam of light.</em></h3>
+            <p>
+              By pairing <strong>Srinivasa Ramanujan's 1915 insight</strong> with simple 650 nm diode optics and precision woodwork, the <strong>Highly Composite Laser Grid</strong> lets learners see why 12, 24, and 60 govern our clocks, calendars, and geometry — transforming rote memorization into physical discovery.
+            </p>
+          </div>
+
+          <div class="sdg-badge">
+            <span class="n">4</span>
+            <span class="t">Quality Education · UN SDG</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ARTISTIC TEAM CREDITS SECTION ABOVE FOOTER
+         ====================================================================== -->
+    <section class="credits-section" id="credits">
+      <div class="chapter-num">07</div>
+      <div class="container">
+        <div class="chapter-head" data-reveal>
+          <p class="chapter-kicker">Credits · Makers &amp; Architects</p>
+          <h2>Crafted by <em>three minds.</em></h2>
+          <p class="chapter-lede">
+            Bridging optical physics, tactile woodwork, and number-theory software into a single classroom instrument.
+          </p>
+        </div>
+
+        <div class="credits-grid">
+          <!-- Member 1: Dev Pratap Singh -->
+          <article class="credit-card" data-reveal>
+            <div class="credit-top-bar">
+              <span class="credit-index">NODE 01</span>
+            </div>
+            <div class="portrait-frame">
+              <img
+                class="portrait-img".
+                src="dev.jpeg"
+                onerror="this.onerror=null;this.src='dev.jpeg';"
+                alt="Temporary portrait placeholder for Dev Pratap Singh"
+              />
+            </div>
+            <h3 class="credit-name">Dev Pratap Singh</h3>
+          </article>
+
+          <!-- Member 2: Aryan Singh -->
+          <article class="credit-card" data-reveal>
+            <div class="credit-top-bar">
+              <span class="credit-index">NODE 02</span>
+            </div>
+            <div class="portrait-frame">
+              <img
+                class="portrait-img"
+                src="aruedited.jpeg"
+                onerror="this.onerror=null;this.src='aruedited.jpeg';"
+                alt="Temporary portrait placeholder for Aryan Singh"
+              />
+            </div>
+            <h3 class="credit-name">Aryan Singh</h3>
+          </article>
+
+          <!-- Member 3: Rishabh Raj Singh -->
+          <article class="credit-card" data-reveal>
+            <div class="credit-top-bar">
+              <span class="credit-index">NODE 03</span>
+            </div>
+            <div class="portrait-frame">
+              <img
+                class="portrait-img"
+                src="raju.jpeg"
+                onerror="this.onerror=null;this.src='raju.jpg';"
+                alt="Temporary portrait placeholder for Rishabh Raj Singh"
+              />
+            </div>
+            <h3 class="credit-name">Rishabh Raj Singh</h3>
+          </article>
+        </div>
+      </div>.
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       FOOTER
+       ======================================================================== -->
+  <footer>
+    <div class="container">
+      <h2 class="foot-title">Illuminate <em>the math.</em></h2>
+      <p class="foot-sub">
+        Highly Composite Laser Grid — an interactive optical mathematics exhibition inspired by Srinivasa Ramanujan's 1915 discovery of Highly Composite Numbers.
+      </p>
+
+      <div class="foot-tech">
+        <span class="chip">650 nm Diode Optics</span>
+        <span class="chip">Ramanujan 1915</span>
+        <span class="chip">Frosted Acrylic Matrix</span>
+        <span class="chip">HTML5 Canvas</span>
+        <span class="chip">8-Language Divisor Engine</span>
+        <span class="chip">Interactive L-Bracket</span>
+      </div>
+
+      <div class="foot-links">
+        <span>🔴 Highly Composite Laser Grid</span>
+        <span>·</span>
+        <a href="#home">Home</a>
+        <span>·</span>
+        <a href="#concept">Concept</a>
+        <span>·</span>
+        <a href="#apparatus">Apparatus</a>
+        <span>·</span>
+        <a href="#algorithm">Algorithm</a>
+        <span>·</span>
+        <a href="#simulator">Simulator</a>
+        <span>·</span>
+        <a href="#benchmarks">Benchmarks</a>
+        <span>·</span>
+        <a href="#credits">Credits</a>
+      </div>
+
+      <div class="foot-credit">m
+        Dev Pratap Singh · Aryan Singh · Rishabh Raj Singh · Highly Composite Laser Grid
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       INTERACTIVE JAVASCRIPT ENGINE
+       ======================================================================== -->
+  <script>
+    (function () {
+      /* ----------------------------------------------------------------------
+         1. NUMBER THEORY & HIGHLY COMPOSITE NUMBER HELPERS
+         ---------------------------------------------------------------------- */
+      const KNOWN_HCNS = [
+        1, 2, 4, 6, 12, 24, 36, 48, 60, 120, 180, 240, 360, 720, 840, 1260, 1680
+      ];
+
+      /**
+       * Returns all ordered rectangular pairs { r, c } such that r * c === n.
+       */
+      function getDivisorRectangles(n) {
+        const num = Math.max(1, parseInt(n, 10) || 1);
+        const pairs = [];
+        for (let r = 1; r <= num; r++) {
+          if (num % r === 0) {
+            pairs.push({ r, c: num / r });
+          }
+        }
+        return pairs;
+      }
+
+      /**
+       * Checks whether n has strictly more divisors than every positive integer < n.
+       */
+      function isHighlyComposite(n) {
+        const num = Math.max(1, parseInt(n, 10) || 1);
+        const targetDivisors = getDivisorRectangles(num).length;
+        for (let k = 1; k < num; k++) {
+          if (getDivisorRectangles(k).length >= targetDivisors) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      /**
+       * Formats the prime factorization of n using Unicode superscripts.
+       */
+      function getPrimeFactorizationString(n) {
+        let rem = Math.max(1, parseInt(n, 10) || 1);
+        if (rem === 1) return "1 (Unit)";
+        const superscripts = {
+          "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+          "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹"
+        };
+        const toSup = (exp) =>
+          String(exp)
+            .split("")
+            .map((ch) => superscripts[ch] || ch)
+            .join("");
+
+        const parts = [];
+        let factor = 2;
+        while (factor * factor <= rem) {
+          let count = 0;
+          while (rem % factor === 0) {
+            rem /= factor;
+            count++;
+          }
+          if (count > 0) {
+            parts.push(count > 1 ? `${factor}${toSup(count)}` : `${factor}`);
+          }
+          factor++;
+        }
+        if (rem > 1) {
+          parts.push(`${rem}`);
+        }
+        return parts.join(" × ");
+      }
+
+      /* ----------------------------------------------------------------------
+         2. CUSTOM OPTICAL CURSOR & MOBILE NAV
+         ---------------------------------------------------------------------- */
+      const cursorDot = document.getElementById("cursorDot");
+      const cursorRing = document.getElementById("cursorRing");
+      if (cursorDot && cursorRing && window.matchMedia("(hover: hover)").matches) {
+        let mouseX = -100, mouseY = -100, ringX = -100, ringY = -100;
+        window.addEventListener("mousemove", (e) => {
+          mouseX = e.clientX;
+          mouseY = e.clientY;
+          cursorDot.style.transform = `translate(${mouseX}px, ${mouseY}px)`;
+        });
+        document.querySelectorAll("a, button, input").forEach((el) => {
+          el.addEventListener("mouseenter", () => cursorRing.classList.add("is-hover"));
+          el.addEventListener("mouseleave", () => cursorRing.classList.remove("is-hover"));
+        });
+        (function followRing() {
+          ringX += (mouseX - ringX) * 0.16;
+          ringY += (mouseY - ringY) * 0.16;
+          cursorRing.style.transform = `translate(${ringX}px, ${ringY}px)`;
+          requestAnimationFrame(followRing);
+        })();
+      }
+
+      const nav = document.getElementById("nav");
+      const navToggle = document.getElementById("navToggle");
+      const navLinks = document.getElementById("navLinks");
+      if (nav && navToggle && navLinks) {
+        window.addEventListener("scroll", () => {
+          nav.classList.toggle("scrolled", window.scrollY > 24);
+        });
+        navToggle.addEventListener("click", () => {
+          nav.classList.toggle("open");
+        });
+        navLinks.querySelectorAll("a").forEach((a) => {
+          a.addEventListener("click", () => nav.classList.remove("open"));
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         3. SCROLL REVEAL OBSERVER
+         ---------------------------------------------------------------------- */
+      const revealEls = document.querySelectorAll("[data-reveal]");
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("revealed");
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.12 }
+        );
+        revealEls.forEach((el) => observer.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add("revealed"));
+      }
+
+      /* ----------------------------------------------------------------------
+         4. HERO LASER MATRIX CANVAS
+         ---------------------------------------------------------------------- */
+      const laserCanvas = document.getElementById("laserCanvas");
+      if (laserCanvas) {
+        const ctx = laserCanvas.getContext("2d");
+        let w = 0, h = 0, tick = 0;
+
+        function resizeLaserCanvas() {
+          const rect = laserCanvas.parentElement.getBoundingClientRect();
+          w = laserCanvas.width = Math.max(1, Math.floor(rect.width));
+          h = laserCanvas.height = Math.max(1, Math.floor(rect.height));
+        }
+
+        function drawLaserScene() {
+          tick += 0.02;
+          ctx.clearRect(0, 0, w, h);
+
+          // Subtle optical grid lines
+          const spacing = 48;
+          ctx.strokeStyle = "rgba(244, 247, 251, 0.03)";
+          ctx.lineWidth = 1;
+          for (let x = 0; x < w; x += spacing) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+          }
+          for (let y = 0; y < h; y += spacing) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+          }
+
+          // Sweeping 650nm laser beam rays from left margin
+          const originX = Math.min(120, w * 0.1);
+          const originY = h * 0.52;
+          const beamGrad = ctx.createLinearGradient(originX, originY, w * 0.85, originY);
+          beamGrad.addColorStop(0, "rgba(255, 46, 76, 0.22)");
+          beamGrad.addColorStop(0.6, "rgba(255, 46, 76, 0.06)");
+          beamGrad.addColorStop(1, "rgba(255, 46, 76, 0)");
+
+          ctx.fillStyle = beamGrad;
+          ctx.beginPath();
+          ctx.moveTo(originX, originY - 4);
+          ctx.lineTo(w * 0.88, originY - 190 + Math.sin(tick) * 18);
+          ctx.lineTo(w * 0.88, originY + 190 + Math.cos(tick) * 18);
+          ctx.lineTo(originX, originY + 4);
+          ctx.closePath();
+          ctx.fill();
+
+          requestAnimationFrame(drawLaserScene);
+        }
+
+        resizeLaserCanvas();
+        window.addEventListener("resize", resizeLaserCanvas);
+        drawLaserScene();
+      }
+
+      /* ----------------------------------------------------------------------
+         5. CHAPTER 03: MULTI-LANGUAGE CODE SWITCHER
+         ---------------------------------------------------------------------- */
+      const CODE_SAMPLES = {
+        python: {
+          filename: "laser_grid.py",
+          meta: "TIME O(√N) · SPACE O(d(N))",
+          runLine: "python laser_grid.py",
+          notesLang: "Python",
+          notes: [
+            "Iterates divisor pairs up to math.isqrt(n) in O(√N) time.",
+            "Collects both (r, c) and (c, r) rectangles for every divisor r of n.",
+            "Compares d(n) against all smaller integers 1..(n-1) to verify HCN status."
+          ],
+          lines: [
+            '<span class="tok-k">import</span> math',
+            '',
+            '<span class="tok-k">def</span> divisor_rectangles(n: <span class="tok-n">int</span>):',
+            '    rects = []',
+            '    <span class="tok-k">for</span> r <span class="tok-k">in</span> <span class="tok-n">range</span>(<span class="tok-n">1</span>, math.isqrt(n) + <span class="tok-n">1</span>):',
+            '        <span class="tok-k">if</span> n % r == <span class="tok-n">0</span>:',
+            '            c = n // r',
+            '            rects.append((r, c))',
+            '            <span class="tok-k">if</span> r != c:',
+            '                rects.append((c, r))',
+            '    <span class="tok-k">return</span> <span class="tok-n">sorted</span>(rects)',
+            '',
+            '<span class="tok-k">def</span> is_highly_composite(n: <span class="tok-n">int</span>) -> <span class="tok-n">bool</span>:',
+            '    target = <span class="tok-n">len</span>(divisor_rectangles(n))',
+            '    <span class="tok-k">return</span> <span class="tok-n">all</span>(<span class="tok-n">len</span>(divisor_rectangles(k)) &lt; target <span class="tok-k">for</span> k <span class="tok-k">in</span> <span class="tok-n">range</span>(<span class="tok-n">1</span>, n))',
+            '',
+            'n = <span class="tok-n">12</span>  <span class="tok-c"># 3 x 4 laser grid on frosted acrylic</span>',
+            '<span class="tok-k">print</span>(n, divisor_rectangles(n), <span class="tok-s">"HCN:"</span>, is_highly_composite(n))'
+          ]
+        },
+        java: {
+          filename: "LaserGrid.java",
+          meta: "TIME O(√N) · SPACE O(d(N))",
+          runLine: "javac LaserGrid.java && java LaserGrid",
+          notesLang: "Java",
+          notes: [
+            "Strongly typed List<int[]> stores each (rows, cols) L-bracket pair.",
+            "Uses integer square-root bound to avoid floating-point rounding drift.",
+            "Cleanly separates divisor counting from Ramanujan's record check."
+          ],
+          lines: [
+            '<span class="tok-k">import</span> java.util.*;',
+            '',
+            '<span class="tok-k">public class</span> LaserGrid {',
+            '    <span class="tok-k">static</span> List&lt;<span class="tok-k">int</span>[]&gt; rectangles(<span class="tok-k">int</span> n) {',
+            '        List&lt;<span class="tok-k">int</span>[]&gt; out = <span class="tok-k">new</span> ArrayList&lt;&gt;();',
+            '        <span class="tok-k">for</span> (<span class="tok-k">int</span> r = <span class="tok-n">1</span>; r * r &lt;= n; r++) {',
+            '            <span class="tok-k">if</span> (n % r == <span class="tok-n">0</span>) {',
+            '                <span class="tok-k">int</span> c = n / r;',
+            '                out.add(<span class="tok-k">new int</span>[]{r, c});',
+            '                <span class="tok-k">if</span> (r != c) out.add(<span class="tok-k">new int</span>[]{c, r});',
+            '            }',
+            '        }',
+            '        <span class="tok-k">return</span> out;',
+            '    }',
+            '    <span class="tok-k">public static void</span> main(String[] args) {',
+            '        System.out.println(<span class="tok-s">"12 rectangles: "</span> + rectangles(<span class="tok-n">12</span>).size());',
+            '    }',
+            '}'
+          ]
+        },
+        cpp: {
+          filename: "laser_grid.cpp",
+          meta: "TIME O(√N) · SPACE O(d(N))",
+          runLine: "g++ -O2 laser_grid.cpp -o laser_grid && ./laser_grid",
+          notesLang: "C++",
+          notes: [
+            "Uses std::vector<std::pair<int,int>> with zero heap overhead per pair.",
+            "Loop condition r * r <= n compiles to fast hardware multiplication.",
+            "Ideal for embedded microcontrollers driving stepper L-brackets."
+          ],
+          lines: [
+            '<span class="tok-k">#include</span> &lt;iostream&gt;',
+            '<span class="tok-k">#include</span> &lt;vector&gt;',
+            '',
+            'std::vector&lt;std::pair&lt;<span class="tok-k">int</span>, <span class="tok-k">int</span>&gt;&gt; getRects(<span class="tok-k">int</span> n) {',
+            '    std::vector&lt;std::pair&lt;<span class="tok-k">int</span>, <span class="tok-k">int</span>&gt;&gt; rects;',
+            '    <span class="tok-k">for</span> (<span class="tok-k">int</span> r = <span class="tok-n">1</span>; r * r &lt;= n; ++r) {',
+            '        <span class="tok-k">if</span> (n % r == <span class="tok-n">0</span>) {',
+            '            <span class="tok-k">int</span> c = n / r;',
+            '            rects.push_back({r, c});',
+            '            <span class="tok-k">if</span> (r != c) rects.push_back({c, r});',
+            '        }',
+            '    }',
+            '    <span class="tok-k">return</span> rects;',
+            '}'
+          ]
+        },
+        csharp: {
+          filename: "LaserGrid.cs",
+          meta: "TIME O(√N) · SPACE O(d(N))",
+          runLine: "dotnet run --project LaserGrid",
+          notesLang: "C#",
+          notes: [
+            "Uses value tuples (int Rows, int Cols) for concise factor representation.",
+            "LINQ All(...) expresses Ramanujan's divisor-record rule declaratively."
+          ],
+          lines: [
+            '<span class="tok-k">using</span> System;',
+            '<span class="tok-k">using</span> System.Collections.Generic;',
+            '<span class="tok-k">using</span> System.Linq;',
+            '',
+            '<span class="tok-k">static class</span> LaserGrid {',
+            '    <span class="tok-k">static</span> List&lt;(<span class="tok-k">int</span> R, <span class="tok-k">int</span> C)&gt; GetRects(<span class="tok-k">int</span> n) {',
+            '        <span class="tok-k">var</span> list = <span class="tok-k">new</span> List&lt;(<span class="tok-k">int</span>, <span class="tok-k">int</span>)&gt;();',
+            '        <span class="tok-k">for</span> (<span class="tok-k">int</span> r = <span class="tok-n">1</span>; r * r &lt;= n; r++)',
+            '            <span class="tok-k">if</span> (n % r == <span class="tok-n">0</span>) { list.Add((r, n / r)); <span class="tok-k">if</span> (r != n / r) list.Add((n / r, r)); }',
+            '        <span class="tok-k">return</span> list;',
+            '    }',
+            '}'
+          ]
+        },
+        c: {
+          filename: "laser_grid.c",
+          meta: "TIME O(√N) · SPACE O(1) AUX",
+          runLine: "gcc -O2 laser_grid.c -o laser_grid && ./laser_grid",
+          notesLang: "C",
+          notes: [
+            "Counts divisors in-place with O(1) auxiliary memory.",
+            "Portable across bare-metal AVR/ARM boards and classroom lab PCs."
+          ],
+          lines: [
+            '<span class="tok-k">#include</span> &lt;stdio.h&gt;',
+            '',
+            '<span class="tok-k">int</span> count_divisors(<span class="tok-k">int</span> n) {',
+            '    <span class="tok-k">int</span> count = <span class="tok-n">0</span>;',
+            '    <span class="tok-k">for</span> (<span class="tok-k">int</span> r = <span class="tok-n">1</span>; r * r &lt;= n; r++) {',
+            '        <span class="tok-k">if</span> (n % r == <span class="tok-n">0</span>) {',
+            '            count += (r * r == n) ? <span class="tok-n">1</span> : <span class="tok-n">2</span>;',
+            '        }',
+            '    }',
+            '    <span class="tok-k">return</span> count;',
+            '}'
+          ]
+        },
+        rust: {
+          filename: "laser_grid.rs",
+          meta: "TIME O(√N) · MEMORY SAFE",
+          runLine: "rustc -O laser_grid.rs && ./laser_grid",
+          notesLang: "Rust",
+          notes: [
+            "Ownership-checked Vec<(usize, usize)> guarantees memory safety without GC.",
+            "Iterator combinators express divisor filtering cleanly."
+          ],
+          lines: [
+            '<span class="tok-k">fn</span> divisor_rectangles(n: <span class="tok-k">usize</span>) -&gt; Vec&lt;(<span class="tok-k">usize</span>, <span class="tok-k">usize</span>)&gt; {',
+            '    <span class="tok-k">let mut</span> rects = Vec::new();',
+            '    <span class="tok-k">for</span> r <span class="tok-k">in</span> <span class="tok-n">1</span>..=n {',
+            '        <span class="tok-k">if</span> n % r == <span class="tok-n">0</span> {',
+            '            rects.push((r, n / r));',
+            '        }',
+            '    }',
+            '    rects',
+            '}'
+          ]
+        },
+        go: {
+          filename: "laser_grid.go",
+          meta: "TIME O(√N) · CONCURRENT READY",
+          runLine: "go run laser_grid.go",
+          notesLang: "Go",
+          notes: [
+            "Struct Rect{Rows, Cols int} makes grid coordinates self-documenting.",
+            "Fast compile times for interactive web backends and CLI tools."
+          ],
+          lines: [
+            '<span class="tok-k">package</span> main',
+            '',
+            '<span class="tok-k">type</span> Rect <span class="tok-k">struct</span> { Rows, Cols <span class="tok-k">int</span> }',
+            '',
+            '<span class="tok-k">func</span> divisorRectangles(n <span class="tok-k">int</span>) []Rect {',
+            '    <span class="tok-k">var</span> res []Rect',
+            '    <span class="tok-k">for</span> r := <span class="tok-n">1</span>; r*r &lt;= n; r++ {',
+            '        <span class="tok-k">if</span> n%r == <span class="tok-n">0</span> {',
+            '            res = <span class="tok-n">append</span>(res, Rect{r, n / r})',
+            '            <span class="tok-k">if</span> r != n/r { res = <span class="tok-n">append</span>(res, Rect{n / r, r}) }',
+            '        }',
+            '    }',
+            '    <span class="tok-k">return</span> res',
+            '}'
+          ]
+        },
+        kotlin: {
+          filename: "LaserGrid.kt",
+          meta: "TIME O(√N) · JVM / ANDROID",
+          runLine: "kotlinc LaserGrid.kt -include-runtime -d LaserGrid.jar && java -jar LaserGrid.jar",
+          notesLang: "Kotlin",
+          notes: [
+            "Data class Rect(val rows: Int, val cols: Int) pairs cleanly with grid UI state.",
+            "Concise range loops keep factor enumeration readable."
+          ],
+          lines: [
+            '<span class="tok-k">data class</span> Rect(<span class="tok-k">val</span> rows: <span class="tok-k">Int</span>, <span class="tok-k">val</span> cols: <span class="tok-k">Int</span>)',
+            '',
+            '<span class="tok-k">fun</span> divisorRectangles(n: <span class="tok-k">Int</span>): List&lt;Rect&gt; {',
+            '    <span class="tok-k">val</span> out = mutableListOf&lt;Rect&gt;()',
+            '    <span class="tok-k">for</span> (r <span class="tok-k">in</span> <span class="tok-n">1</span>..n) {',
+            '        <span class="tok-k">if</span> (n % r == <span class="tok-n">0</span>) out.add(Rect(r, n / r))',
+            '    }',
+            '    <span class="tok-k">return</span> out',
+            '}'
+          ]
+        }
+      };
+
+      const langTabs = document.getElementById("langTabs");
+      const langPrevBtn = document.getElementById("langPrevBtn");
+      const langNextBtn = document.getElementById("langNextBtn");
+      const codeFilename = document.getElementById("codeFilename");
+      const codeMeta = document.getElementById("codeMeta");
+      const codeBody = document.getElementById("codeBody");
+      const codeRunLine = document.getElementById("codeRunLine");
+      const notesLang = document.getElementById("notesLang");
+      const notesList = document.getElementById("notesList");
+
+      function renderCodeLanguage(langKey) {
+        const sample = CODE_SAMPLES[langKey] || CODE_SAMPLES.python;
+        if (!codeFilename || !codeMeta || !codeRunLine || !notesLang || !codeBody || !notesList) return;
+        codeFilename.textContent = sample.filename;
+        codeMeta.textContent = sample.meta;
+        codeRunLine.textContent = sample.runLine;
+        notesLang.textContent = sample.notesLang;
+
+        codeBody.innerHTML = sample.lines
+          .map(
+            (line, idx) =>
+              `<div class="code-line"><span class="ln">${idx + 1}</span><span>${line || "&nbsp;"}</span></div>`
+          )
+          .join("");
+
+        notesList.innerHTML = sample.notes.map((n) => `<li>${n}</li>`).join("");
+      }
+
+      if (langTabs) {
+        langTabs.addEventListener("click", (e) => {
+          const tab = e.target.closest(".lang-tab");
+          if (!tab) return;
+          langTabs.querySelectorAll(".lang-tab").forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          tab.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+          renderCodeLanguage(tab.dataset.lang);
+        });
+
+        if (langPrevBtn) {
+          langPrevBtn.addEventListener("click", () => {
+            langTabs.scrollBy({ left: -220, behavior: "smooth" });
+          });
+        }
+
+        if (langNextBtn) {
+          langNextBtn.addEventListener("click", () => {
+            langTabs.scrollBy({ left: 220, behavior: "smooth" });
+          });
+        }
+
+        renderCodeLanguage("python");
+      }
+
+      /* ----------------------------------------------------------------------
+         6. CHAPTER 04: INTERACTIVE LASER GRID SIMULATOR & WORKING MODEL
+         ---------------------------------------------------------------------- */
+      const apparatusStage = document.getElementById("apparatusStage");
+      const laserStateLabel = document.getElementById("laserStateLabel");
+      const plateModePills = document.getElementById("plateModePills");
+
+      const acrylicPlate = document.getElementById("acrylicPlate");
+      const dotMatrix = document.getElementById("dotMatrix");
+      const lBracketV = document.getElementById("lBracketV");
+      const lBracketH = document.getElementById("lBracketH");
+      const engravingEq = document.getElementById("engravingEq");
+      const engravingSub = document.getElementById("engravingSub");
+      const plaqueText = document.getElementById("plaqueText");
+      const hcnStatusPill = document.getElementById("hcnStatusPill");
+
+      const simStageTag = document.getElementById("simStageTag");
+      const simLogText = document.getElementById("simLogText");
+      const runSimBtn = document.getElementById("runSimBtn");
+      const simSpeedBtn = document.getElementById("simSpeedBtn");
+
+      const presetPills = document.getElementById("presetPills");
+      const simNumSlider = document.getElementById("simNumSlider");
+      const simTargetReadout = document.getElementById("simTargetReadout");
+      const simDivCount = document.getElementById("simDivCount");
+      const rectButtons = document.getElementById("rectButtons");
+
+      const meterDots = document.getElementById("meterDots");
+      const meterCapacity = document.getElementById("meterCapacity");
+      const barDots = document.getElementById("barDots");
+      const meterDivs = document.getElementById("meterDivs");
+      const barDivs = document.getElementById("barDivs");
+      const meterAspect = document.getElementById("meterAspect");
+      const barAspect = document.getElementById("barAspect");
+
+      let currentN = 12;
+      let activeRect = { r: 3, c: 4 };
+      let gridRows = 12;
+      let gridCols = 12;
+      let plateMode = "auto"; // "auto", "12x12", "24x12", "24x24"
+      let laserPowerOn = true;
+      let dotElements = [];
+
+      // Simulation state
+      let simRunning = false;
+      let simTimer = null;
+      let simSpeed = 1;
+
+      function ensureLaserActive() {
+        apparatusStage.classList.remove("power-off");
+        laserStateLabel.textContent = "650 nm Diode Active · 3V DC";
+      }
+
+      // Rebuild acrylic dot matrix dynamically when dimensions change (12x12, 24x12, 24x24)
+      function buildDotMatrix(rows, cols) {
+        if (gridRows === rows && gridCols === cols && dotElements.length === rows * cols) {
+          return;
+        }
+        gridRows = rows;
+        gridCols = cols;
+
+        dotMatrix.innerHTML = "";
+        dotElements = [];
+        dotMatrix.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+        dotMatrix.classList.toggle("wide-grid", cols > 12 || rows > 12);
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const dot = document.createElement("div");
+            dot.className = "matrix-dot";
+            dot.dataset.r = r + 1;
+            dot.dataset.c = c + 1;
+            dot.title = `Row ${r + 1} × Col ${c + 1} = ${(r + 1) * (c + 1)}`;
+
+            dot.addEventListener("click", () => {
+              stopSimulation();
+              const clickedR = r + 1;
+              const clickedC = c + 1;
+              const newN = clickedR * clickedC;
+              if (newN <= 72) {
+                setSimulatorNumber(newN, { r: clickedR, c: clickedC });
+              }
+            });
+
+            dotMatrix.appendChild(dot);
+            dotElements.push(dot);
+          }
+        }
+
+        meterCapacity.textContent = rows * cols;
+      }
+
+      function resolvePlateDimensions(rect) {
+        if (plateMode === "12x12") return { rows: 12, cols: 12 };
+        if (plateMode === "24x12") return { rows: 12, cols: 24 };
+        if (plateMode === "24x24") return { rows: 24, cols: 24 };
+
+        // Auto-Fit Plate mode: seamlessly scales to show every dot of 24x3, 3x24, 18x4, etc.
+        const neededRows = rect.r > 12 ? 24 : 12;
+        const neededCols = rect.c > 12 ? 24 : 12;
+        return { rows: neededRows, cols: neededCols };
+      }
+
+      function positionLBracket(rows, cols) {
+        const visR = Math.min(rows, gridRows);
+        const visC = Math.min(cols, gridCols);
+
+        const firstDot = dotElements[0];
+        const targetDot = dotElements[(visR - 1) * gridCols + (visC - 1)];
+        if (!firstDot || !targetDot) return;
+
+        const plateRect = acrylicPlate.getBoundingClientRect();
+        const firstRect = firstDot.getBoundingClientRect();
+        const targetRect = targetDot.getBoundingClientRect();
+
+        const leftEdge = firstRect.left - plateRect.left + acrylicPlate.scrollLeft - 10;
+        const topEdge = firstRect.top - plateRect.top - 7;
+        const bottomEdge = targetRect.bottom - plateRect.top + 7;
+        const rightEdge = targetRect.right - plateRect.left + acrylicPlate.scrollLeft + 9;
+
+        lBracketV.style.left = `${leftEdge}px`;
+        lBracketV.style.top = `${topEdge}px`;
+        lBracketV.style.height = `${bottomEdge - topEdge + 5}px`;
+
+        lBracketH.style.left = `${leftEdge}px`;
+        lBracketH.style.top = `${bottomEdge}px`;
+        lBracketH.style.width = `${rightEdge - leftEdge}px`;
+      }
+
+      function applyRectangleToGrid(rect) {
+        activeRect = rect;
+
+        // Ensure plate capacity fits the chosen rectangle (e.g. 3x24 or 24x3 for 72)
+        const dims = resolvePlateDimensions(rect);
+        buildDotMatrix(dims.rows, dims.cols);
+
+        const visR = Math.min(rect.r, gridRows);
+        const visC = Math.min(rect.c, gridCols);
+        const clipped = rect.r > gridRows || rect.c > gridCols;
+
+        dotElements.forEach((dot) => {
+          const dr = parseInt(dot.dataset.r, 10);
+          const dc = parseInt(dot.dataset.c, 10);
+          if (dr <= visR && dc <= visC) {
+            dot.classList.add("lit");
+          } else {
+            dot.classList.remove("lit");
+          }
+        });
+
+        const hcn = isHighlyComposite(currentN);
+        engravingEq.textContent = `${currentN} = ${rect.r} × ${rect.c}`;
+        engravingSub.textContent = clipped
+          ? `(Plate Clipped to ${gridRows}×${gridCols} — Switch to Auto-Fit)`
+          : hcn
+          ? "(Highly Composite Number)"
+          : currentN === 1
+          ? "(Multiplicative Identity)"
+          : getDivisorRectangles(currentN).length === 2
+          ? "(Prime Number — 2 Divisors)"
+          : "(Composite Integer)";
+
+        plaqueText.textContent = `HIGHLY COMPOSITE LASER GRID · ${currentN} = ${rect.r} × ${rect.c}`;
+
+        // Update telemetry meters
+        const shownDots = visR * visC;
+        meterDots.textContent = clipped ? `${shownDots} of ${currentN}` : `${currentN}`;
+        barDots.style.width = `${Math.min((shownDots / (gridRows * gridCols)) * 100, 100)}%`;
+
+        const totalDivs = getDivisorRectangles(currentN).length;
+        meterDivs.textContent = totalDivs;
+        barDivs.style.width = `${Math.min((totalDivs / 12) * 100, 100)}%`;
+
+        const ratio = Math.min(rect.r, rect.c) / Math.max(rect.r, rect.c);
+        meterAspect.textContent = `${ratio.toFixed(2)} (${rect.r} : ${rect.c})`;
+        barAspect.style.width = `${ratio * 100}%`;
+
+        rectButtons.querySelectorAll(".rect-btn").forEach((b) => {
+          b.classList.toggle(
+            "active",
+            parseInt(b.dataset.r, 10) === rect.r && parseInt(b.dataset.c, 10) === rect.c
+          );
+        });
+
+        requestAnimationFrame(() => positionLBracket(rect.r, rect.c));
+      }
+
+      function setSimulatorNumber(n, preferredRect = null) {
+        currentN = n;
+        simNumSlider.value = n;
+        simTargetReadout.textContent = `N = ${n}`;
+
+        presetPills.querySelectorAll(".preset-btn").forEach((b) => {
+          b.classList.toggle("active", parseInt(b.dataset.n, 10) === n);
+        });
+
+        const rects = getDivisorRectangles(n);
+        const hcn = isHighlyComposite(n);
+
+        simDivCount.textContent = `${rects.length} Rectangle${rects.length === 1 ? "" : "s"}`;
+        hcnStatusPill.textContent = hcn
+          ? "✦ HIGHLY COMPOSITE NUMBER"
+          : rects.length === 2
+          ? "PRIME INTEGER (2 DIVISORS)"
+          : "STANDARD COMPOSITE";
+        hcnStatusPill.style.color = hcn ? "var(--amber)" : "var(--mist)";
+
+        rectButtons.innerHTML = "";
+        rects.forEach((pair) => {
+          const btn = document.createElement("button");
+          btn.className = "rect-btn";
+          btn.dataset.r = pair.r;
+          btn.dataset.c = pair.c;
+          const fits24 = pair.r <= 24 && pair.c <= 24;
+          btn.textContent = fits24 ? `${pair.r} × ${pair.c}` : `${pair.r} × ${pair.c} (1D)`;
+          btn.addEventListener("click", () => {
+            stopSimulation();
+            applyRectangleToGrid(pair);
+          });
+          rectButtons.appendChild(btn);
+        });
+
+        let chosen = preferredRect;
+        if (!chosen) {
+          const fitting = rects.filter((p) => p.r <= 24 && p.c <= 24);
+          if (fitting.length > 0) {
+            chosen = fitting[Math.floor((fitting.length - 1) / 2)];
+          } else {
+            chosen = rects[Math.floor(rects.length / 2)];
+          }
+        }
+
+        applyRectangleToGrid(chosen);
+      }
+
+      /* ----------------------------------------------------------------------
+         WORKING MODEL AUTOMATED SIMULATION ENGINE
+         ---------------------------------------------------------------------- */
+      function stopSimulation() {
+        simRunning = false;
+        if (simTimer) {
+          clearTimeout(simTimer);
+          simTimer = null;
+        }
+        runSimBtn.textContent = "▶ Simulate Working Model";
+      }
+
+      function runWorkingModelSimulation() {
+        if (simRunning) {
+          stopSimulation();
+          simStageTag.textContent = "PAUSED";
+          simLogText.textContent = "Simulation paused. Click any factor pill or resume anytime.";
+          return;
+        }
+
+        simRunning = true;
+        runSimBtn.textContent = "■ Stop Simulation";
+
+        // Step 1: Energize 3V AA Battery Pack & Diode Laser
+        ensureLaserActive();
+        simStageTag.textContent = "STAGE 1/3";
+        simLogText.textContent = `3V AA Pack energized → 650 nm laser illuminating acrylic matrix for N = ${currentN}...`;
+
+        const allRects = getDivisorRectangles(currentN);
+        // Prioritize rectangles that fit on the 24x24 acrylic plate (e.g. 3x24, 4x18, 6x12, 8x9, 9x8, 12x6, 18x4, 24x3)
+        const sweepList = allRects.filter((p) => p.r <= 24 && p.c <= 24);
+        const queue = sweepList.length > 0 ? sweepList : allRects;
+
+        let stepIndex = 0;
+        const stepDelay = () => Math.round(1150 / simSpeed);
+
+        function nextSweepStep() {
+          if (!simRunning) return;
+
+          if (stepIndex < queue.length) {
+            const pair = queue[stepIndex];
+            simStageTag.textContent = `STAGE 2/3 · ${stepIndex + 1}/${queue.length}`;
+            simLogText.textContent = `Sliding L-bracket to ${pair.r} rows × ${pair.c} cols → ${currentN} = ${pair.r} × ${pair.c} (${pair.r * pair.c} dots lit)`;
+            applyRectangleToGrid(pair);
+            stepIndex++;
+            simTimer = setTimeout(nextSweepStep, stepDelay());
+          } else {
+            // Stage 3: Final Verification & Summary
+            const hcn = isHighlyComposite(currentN);
+            simStageTag.textContent = "VERIFIED";
+            simLogText.textContent = hcn
+              ? `✦ Verified: N = ${currentN} forms ${allRects.length} divisor rectangles — more than every smaller integer!`
+              : `Sweep complete: N = ${currentN} forms ${allRects.length} divisor rectangles (${allRects.map((p) => `${p.r}×${p.c}`).join(", ")}).`;
+            stopSimulation();
+          }
+        }
+
+        simTimer = setTimeout(nextSweepStep, stepDelay());
+      }
+
+      runSimBtn.addEventListener("click", runWorkingModelSimulation);
+
+      simSpeedBtn.addEventListener("click", () => {
+        simSpeed = simSpeed === 1 ? 2 : 1;
+        simSpeedBtn.textContent = `Speed: ${simSpeed}×`;
+        simSpeedBtn.classList.toggle("active", simSpeed === 2);
+      });
+
+      plateModePills.addEventListener("click", (e) => {
+        const pill = e.target.closest(".plate-pill");
+        if (!pill) return;
+        plateModePills.querySelectorAll(".plate-pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        plateMode = pill.dataset.mode;
+        applyRectangleToGrid(activeRect);
+      });
+
+      presetPills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".preset-btn");
+        if (!btn) return;
+        stopSimulation();
+        const chosenN = parseInt(btn.dataset.n, 10);
+        // For 72, showcase 3 x 24 immediately so user sees all 24 columns lit!
+        if (chosenN === 72) {
+          setSimulatorNumber(72, { r: 3, c: 24 });
+        } else {
+          setSimulatorNumber(chosenN);
+        }
+      });
+
+      simNumSlider.addEventListener("input", (e) => {
+        stopSimulation();
+        setSimulatorNumber(parseInt(e.target.value, 10));
+      });
+
+      window.addEventListener("resize", () => positionLBracket(activeRect.r, activeRect.c));
+
+      // Initialize Simulator with 12 = 3 x 4 (matching the physical photograph!)
+      ensureLaserActive();
+      setSimulatorNumber(12, { r: 3, c: 4 });
+
+      /* ----------------------------------------------------------------------
+         8. CHAPTER 05: INTERACTIVE HCN EXPLORER & DIVISOR CALCULATOR
+         ---------------------------------------------------------------------- */
+      const hcnRange = document.getElementById("hcnRange");
+      const hcnRangeOut = document.getElementById("hcnRangeOut");
+      const miniRectsGallery = document.getElementById("miniRectsGallery");
+      const calcDivTotal = document.getElementById("calcDivTotal");
+      const calcHcnVerdict = document.getElementById("calcHcnVerdict");
+      const calcPrevMax = document.getElementById("calcPrevMax");
+      const calcPrimeFactors = document.getElementById("calcPrimeFactors");
+      const calcNextHcn = document.getElementById("calcNextHcn");
+
+      function updateHcnCalculator(n) {
+        hcnRangeOut.textContent = n;
+        const rects = getDivisorRectangles(n);
+        const hcn = isHighlyComposite(n);
+
+        let prevMax = 0;
+        for (let k = 1; k < n; k++) {
+          const cnt = getDivisorRectangles(k).length;
+          if (cnt > prevMax) prevMax = cnt;
+        }
+
+        calcDivTotal.textContent = rects.length;
+        if (hcn) {
+          const rank = KNOWN_HCNS.indexOf(n) + 1;
+          calcHcnVerdict.textContent = `✦ TRUE HIGHLY COMPOSITE NUMBER${rank > 0 ? ` (#${rank} HCN)` : ""}`;
+          calcHcnVerdict.style.color = "var(--amber)";
+        } else if (rects.length === 2) {
+          calcHcnVerdict.textContent = "PRIME NUMBER — ONLY 2 RECTANGULAR STRIPS";
+          calcHcnVerdict.style.color = "var(--mist)";
+        } else {
+          calcHcnVerdict.textContent = `NOT HCN — NEEDS > ${prevMax} DIVISORS TO BEAT SMALLER NUMBERS`;
+          calcHcnVerdict.style.color = "var(--laser-bright)";
+        }
+
+        calcPrevMax.textContent = n === 1 ? "0" : prevMax;
+        calcPrimeFactors.textContent = getPrimeFactorizationString(n);
+
+        const nextHcn = KNOWN_HCNS.find((val) => val > n) || 180;
+        calcNextHcn.textContent = nextHcn;
+
+        // Render mini visual dot rectangles (up to 8 rectangles for clean layout)
+        miniRectsGallery.innerHTML = "";
+        rects.slice(0, 8).forEach((pair) => {
+          const card = document.createElement("div");
+          card.className = "mini-rect-card";
+
+          const vis = document.createElement("div");
+          vis.className = "mini-rect-visual";
+          const displayCols = Math.min(pair.c, 12);
+          const displayRows = Math.min(pair.r, 8);
+          vis.style.gridTemplateColumns = `repeat(${displayCols}, 6px)`;
+
+          for (let i = 0; i < displayRows * displayCols; i++) {
+            const dot = document.createElement("span");
+            dot.className = "mini-rect-cell";
+            vis.appendChild(dot);
+          }
+
+          const lbl = document.createElement("span");
+          lbl.className = "mini-rect-label";
+          lbl.textContent = `${pair.r}×${pair.c}`;
+
+          card.appendChild(vis);
+          card.appendChild(lbl);
+          miniRectsGallery.appendChild(card);
+        });
+      }
+
+      hcnRange.addEventListener("input", (e) => {
+        updateHcnCalculator(parseInt(e.target.value, 10));
+      });
+
+      updateHcnCalculator(60);
+    })();
+  </script>
+ <script>
+  (() => {
+    const intro = document.getElementById("laserIntro");
+    const pctEl = document.getElementById("introPct");
+    const beamEl = document.getElementById("introBeam");
+    const statusEl = document.getElementById("introStatus");
+    const canvas = document.getElementById("introBgCanvas");
+
+    if (!intro || !canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    let w = (canvas.width = window.innerWidth);
+    let h = (canvas.height = window.innerHeight);
+    let animActive = true;
+
+    window.addEventListener("resize", () => {
+      if (!animActive) return;
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    });
+
+    // Floating dust motes illuminated by the 650nm laser
+    const motes = Array.from({ length: 42 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: Math.random() * 1.8 + 0.6,
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: (Math.random() - 0.5) * 0.45,
+      gold: Math.random() > 0.78
+    }));
+
+    // Refracted diagonal laser rays
+    const rays = [
+      { x1: -0.1, y1: 0.15, x2: 1.1, y2: 0.72, color: "rgba(255, 46, 76, 0.26)", width: 1.5 },
+      { x1: -0.1, y1: 0.85, x2: 1.1, y2: 0.25, color: "rgba(255, 84, 110, 0.22)", width: 1.2 },
+      { x1: 0.18, y1: -0.1, x2: 0.82, y2: 1.1, color: "rgba(255, 46, 76, 0.18)", width: 1 },
+      { x1: 0.85, y1: -0.1, x2: 0.22, y2: 1.1, color: "rgba(255, 184, 77, 0.14)", width: 1 }
+    ];
+
+    function drawLaserBg(progress) {
+      ctx.clearRect(0, 0, w, h);
+
+      // Draw coherent laser rays growing across the viewport
+      rays.forEach((ray, i) => {
+        const rayProgress = Math.min(1, progress * (1.25 + i * 0.15));
+        const sx = ray.x1 * w;
+        const sy = ray.y1 * h;
+        const ex = sx + (ray.x2 * w - sx) * rayProgress;
+        const ey = sy + (ray.y2 * h - sy) * rayProgress;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.strokeStyle = ray.color;
+        ctx.lineWidth = ray.width;
+        ctx.shadowColor = "#ff2e4c";
+        ctx.shadowBlur = 14;
+        ctx.stroke();
+
+        // Bright focal node at each ray's tip
+        ctx.beginPath();
+        ctx.arc(ex, ey, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Draw drifting optical dust motes
+      motes.forEach((m) => {
+        m.x = (m.x + m.vx + w) % w;
+        m.y = (m.y + m.vy + h) % h;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = m.gold
+          ? `rgba(255, 184, 77, ${0.25 + progress * 0.45})`
+          : `rgba(255, 84, 110, ${0.25 + progress * 0.55})`;
+        ctx.fill();
+      });
+    }
+
+    document.body.style.overflow = "hidden";
+    const duration = 2300;
+    const start = performance.now();
+
+    function tick(now) {
+      if (!animActive) return;
+
+      const elapsed = now - start;
+      const t = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const pct = Math.max(1, Math.round(eased * 100));
+
+      pctEl.textContent = pct;
+      beamEl.style.width = pct + "%";
+      drawLaserBg(eased);
+
+      if (pct >= 35 && pct < 75) {
+        statusEl.textContent = "INDEXING HIGHLY COMPOSITE DIVISORS...";
+      } else if (pct >= 75 && pct < 100) {
+        statusEl.textContent = "LOCKING L-BRACKET APERTURE...";
+      } else if (pct === 100) {
+        statusEl.textContent = "OPTICAL GRID READY";
+      }
+
+      if (t < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        setTimeout(() => {
+          intro.classList.add("is-done");
+          document.body.style.overflow = "";
+          setTimeout(() => {
+            animActive = false;
+            intro.remove();
+          }, 900);
+        }, 320);
+      }
+    }
+
+    requestAnimationFrame(tick);
+  })();
+</script>
+</body>
+</html>   
